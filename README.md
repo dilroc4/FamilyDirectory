@@ -1,2 +1,2 @@
 # FamilyDirectory
-Template for family directory 
+Template for family directory  

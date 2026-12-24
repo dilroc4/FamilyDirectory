@@ -628,7 +628,7 @@
     }
   
     /* Firebase Sync & Auth UI */
-    .sync-pill { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 600; border: 1px solid #d8cfc2; background: #ffffff; color: #3f4742; white-space: nowrap; }
+    .sync-pill { cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 600; border: 1px solid #d8cfc2; background: #ffffff; color: #3f4742; white-space: nowrap; }
     .sync-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #8c948f; display: inline-block; flex-shrink: 0; }
     .sync-pill.live { background: #e9f0ec; border-color: #c9dcd2; color: #21382f; }
     .sync-pill.live .sync-dot { background: #16a34a; }
@@ -4364,7 +4364,26 @@
       }
     }
 
+    let fbConnectTimer = null;
+    let fbLastStatusStage = '';
+    function clearConnectTimer() {
+      if (fbConnectTimer) { clearTimeout(fbConnectTimer); fbConnectTimer = null; }
+    }
+    function startConnectWatchdog(stageLabel, timeoutMs = 10000) {
+      clearConnectTimer();
+      fbLastStatusStage = stageLabel;
+      fbConnectTimer = setTimeout(() => {
+        fbConnectTimer = null;
+        if (fbCloudActive) return;
+        updateSyncPill('offline', 'Retry Sync');
+        const msg = 'Still waiting on ' + stageLabel + '. Tap the status badge to retry, and verify Firestore is created and your network allows gstatic.com / firestore.googleapis.com.';
+        console.warn('Firebase connection timeout:', stageLabel);
+        showToast(msg, 'error');
+      }, timeoutMs);
+    }
+
     function stopFirestoreListeners() {
+      clearConnectTimer();
       if (fbUnsubHouseholds) { fbUnsubHouseholds(); fbUnsubHouseholds = null; }
       if (fbUnsubEmailLists) { fbUnsubEmailLists(); fbUnsubEmailLists = null; }
       fbCloudActive = false;
@@ -4515,10 +4534,12 @@
       document.getElementById('fb-auth-overlay').classList.add('hidden');
       document.getElementById('fb-access-denied-overlay').classList.add('hidden');
       updateSyncPill('saving', 'Connecting...');
+      startConnectWatchdog('Firestore database', 10000);
 
       // Verify read access against households collection (security rules enforce allowedEmails + email_verified)
       fbUnsubHouseholds = fbDb.collection('households').onSnapshot(
         snapshot => {
+          clearConnectTimer();
           fbCloudActive = true;
           updateSyncPill('live', 'Live Synced');
           if (fbLocalWriteInFlight) return;
@@ -4538,15 +4559,18 @@
           render();
         },
         err => {
+          clearConnectTimer();
           console.error('Households listener error:', err);
-          if (err && err.code === 'permission-denied') {
+          const code = (err && err.code) ? String(err.code) : 'unknown';
+          if (code === 'permission-denied') {
             const needsVerify = user && user.emailVerified === false;
             const msg = needsVerify
               ? 'Please verify your email address using the link we sent to your inbox, then tap Check Again.'
-              : 'Your email is not on the approved family list yet. Ask a directory admin to add your email to allowedEmails in Firestore, then tap Check Again.';
+              : 'Your email is not on the approved family list yet. Ask a directory admin to add your lowercase email to admins or allowedEmails in Firestore, then tap Check Again.';
             showAccessDenied(user, msg, needsVerify);
           } else {
-            updateSyncPill('offline', 'Offline');
+            updateSyncPill('offline', 'Error: ' + code);
+            showToast('Firestore error (' + code + '): ' + (err && err.message ? err.message : 'Check Firestore setup & network.'), 'error');
           }
         }
       );
@@ -4598,6 +4622,28 @@
     }
 
     function wireFirebaseUI() {
+      const retryConnection = () => {
+        if (!isFirebaseConfigured()) {
+          showToast('Local Mode — paste your FIREBASE_CONFIG values to enable cloud sync.');
+          return;
+        }
+        if (fbCloudActive) {
+          showToast('Live Synced with Firestore.');
+          return;
+        }
+        if (!fbInitialized) {
+          initFirebase();
+        } else if (fbAuth && fbAuth.currentUser) {
+          startFirestoreSync(fbAuth.currentUser);
+        } else {
+          document.getElementById('fb-auth-overlay').classList.remove('hidden');
+        }
+      };
+      const pillD = document.getElementById('fb-sync-pill');
+      const pillM = document.getElementById('fb-sync-pill-mobile');
+      if (pillD) pillD.addEventListener('click', retryConnection);
+      if (pillM) pillM.addEventListener('click', retryConnection);
+
       const dismissBtn = document.getElementById('btn-dismiss-fb-banner');
       if (dismissBtn) {
         dismissBtn.addEventListener('click', () => {
@@ -4767,13 +4813,27 @@
         typeof firebase.firestore === 'function';
     }
 
-    function loadScriptOnce(url) {
+    function loadScriptOnce(url, timeoutMs = 6000) {
       return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(new Error('Timed out loading ' + url));
+        }, timeoutMs);
         const s = document.createElement('script');
         s.src = url;
         s.async = false;
-        s.onload = () => resolve(url);
+        s.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(url);
+        };
         s.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           s.remove();
           reject(new Error('Failed to load ' + url));
         };
@@ -4815,9 +4875,11 @@
         return;
       }
       updateSyncPill('saving', 'Connecting...');
+      startConnectWatchdog('Firebase SDK', 10000);
       try {
         await ensureFirebaseSdkLoaded();
       } catch (sdkErr) {
+        clearConnectTimer();
         console.error('Firebase SDK load error:', sdkErr);
         updateSyncPill('offline', 'SDK Error');
         const detail = sdkErr && sdkErr.message ? sdkErr.message : 'Check internet connection';
@@ -4834,7 +4896,9 @@
           console.error('Redirect sign-in result error:', err);
           if (err && err.message) setFbAuthMessage(err.message, '');
         });
+        startConnectWatchdog('Firebase Auth', 10000);
         fbAuth.onAuthStateChanged(user => {
+          clearConnectTimer();
           fbUser = user || null;
           updateSignedInHeaderUI(fbUser);
           if (!fbUser) {
@@ -4847,6 +4911,7 @@
           }
         });
       } catch (err) {
+        clearConnectTimer();
         fbInitialized = false;
         console.error('Firebase init error:', err);
         updateSyncPill('offline', 'Config Error');

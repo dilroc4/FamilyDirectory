@@ -317,6 +317,7 @@
 .sm\:h-10 { height: 2.5rem; }
 .sm\:hidden { display: none; }
 .sm\:inline { display: inline; }
+.sm\:inline-flex { display: inline-flex; }
 .sm\:items-center { align-items: center; }
 .sm\:justify-between { justify-content: space-between; }
 .sm\:p-12 { padding: 3rem; }
@@ -352,7 +353,7 @@
 .lg\:grid-cols-\[270px_1fr\] { grid-template-columns: 270px 1fr; }
 .lg\:inline-flex { display: inline-flex; }
 }
-.hidden { display: none !important; }
+/* .hidden defined before @media so sm:/md:/lg: display utilities work properly */
 :root { color-scheme: light; }
     :root {
       --bg-cream: #faf7f2;
@@ -472,6 +473,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    .modal-backdrop.hidden { display: none !important; }
     .modal-backdrop {
       background: rgba(25, 31, 28, 0.45);
       backdrop-filter: blur(2px);
@@ -634,6 +636,7 @@
     .sync-pill.saving .sync-dot { background: #d97706; }
     .sync-pill.offline { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
     .sync-pill.offline .sync-dot { background: #e11d48; }
+    .fb-overlay.hidden { display: none !important; }
     .fb-overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 1rem; background: linear-gradient(135deg, #2c4a3e 0%, #233b31 100%); overflow-y: auto; }
     .fb-card { width: 100%; max-width: 26rem; background: #ffffff; border: 1px solid #e6dfd5; border-radius: 1.25rem; box-shadow: 0 24px 60px rgba(0,0,0,0.28); overflow: hidden; }
     .fb-card-head { background: #faf7f2; border-bottom: 1px solid #e6dfd5; padding: 1.5rem 1.5rem 1.25rem; text-align: center; }
@@ -648,7 +651,7 @@
     .fb-error { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 500; }
     .fb-info { background: #e9f0ec; border: 1px solid #c9dcd2; color: #21382f; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 500; }
     .fb-link-btn { background: none; border: none; color: #2c4a3e; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; }
-    .fb-user-bar { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .fb-user-bar { align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
   </style>
 </head>
@@ -731,9 +734,9 @@
     <section class="no-print rounded-2xl bg-gradient-to-br from-[#2c4a3e] via-[#325446] to-[#233b31] text-white p-5 sm:p-6 shadow-md">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center gap-4">
-          <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl px-4 py-3 text-center min-w-[92px]">
+          <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl px-3.5 py-3 text-center shrink-0" style="min-width: 112px;">
             <div id="stat-total-households" class="text-3xl sm:text-4xl font-bold leading-none tabular-nums">0</div>
-            <div class="text-[11px] uppercase tracking-wider text-emerald-100/90 mt-1 font-medium">Households</div>
+            <div class="uppercase text-emerald-100/90 mt-1 font-medium whitespace-nowrap" style="font-size: 10px; letter-spacing: 0.04em;">Households</div>
           </div>
           <div>
             <h2 class="font-display text-lg sm:text-xl font-semibold">Family Snapshot</h2>

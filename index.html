@@ -4850,6 +4850,7 @@
           setFbAuthMessage('', '');
           try {
             const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
             await fbAuth.signInWithPopup(provider);
           } catch (err) {
             console.error('Google sign-in error:', err);
@@ -4857,6 +4858,7 @@
             if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
               try {
                 const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
                 setFbAuthMessage('', 'Opening Google Sign-In...');
                 await fbAuth.signInWithRedirect(provider);
                 return;

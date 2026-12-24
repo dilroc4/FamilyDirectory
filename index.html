@@ -3,10 +3,357 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Family Directory (Blank Template)</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <title>Family Directory (Firebase Sync)</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
+
+    /* Self-contained Preflight Reset (works identically in Chrome, Safari, Firefox & Edge offline) */
+    *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e6dfd5; }
+    html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; line-height: inherit; }
+    h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; margin: 0; }
+    p, blockquote, dl, dd, figure, pre { margin: 0; }
+    a { color: inherit; text-decoration: inherit; }
+    button, input, optgroup, select, textarea { font-family: inherit; font-size: 100%; font-weight: inherit; line-height: inherit; color: inherit; margin: 0; padding: 0; }
+    button, select { text-transform: none; }
+    button, [type='button'], [type='reset'], [type='submit'] { -webkit-appearance: button; background-color: transparent; background-image: none; cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    svg, img { display: block; vertical-align: middle; }
+    
+.-rotate-90 { transform: rotate(-90deg); }
+.-translate-y-1\/2 { transform: translateY(-50%); }
+.absolute { position: absolute; }
+.accent-\[\#2c4a3e\] { accent-color: #2c4a3e; }
+.backdrop-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.backdrop-blur-sm { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.bg-\[\#2c4a3e\] { background-color: #2c4a3e; }
+.bg-\[\#e9f0ec\] { background-color: #e9f0ec; }
+.bg-\[\#eef4f0\] { background-color: #eef4f0; }
+.bg-\[\#f5efe3\] { background-color: #f5efe3; }
+.bg-\[\#f5f1eb\] { background-color: #f5f1eb; }
+.bg-\[\#f6f2eb\]\/90 { background-color: rgba(246, 242, 235, 0.9); }
+.bg-\[\#faf7f2\] { background-color: #faf7f2; }
+.bg-\[\#faf7f2\]\/95 { background-color: rgba(250, 247, 242, 0.95); }
+.bg-gradient-to-br { background-image: linear-gradient(to bottom right, var(--tw-grad-from, #2c4a3e), var(--tw-grad-via, #325446), var(--tw-grad-to, #233b31)); }
+.bg-rose-50 { background-color: #fff1f2; }
+.bg-rose-600 { background-color: #e11d48; }
+.bg-rose-700 { background-color: #be123c; }
+.bg-transparent { background-color: transparent; }
+.bg-white { background-color: #ffffff; }
+.bg-white\/10 { background-color: rgba(255, 255, 255, 0.1); }
+.bg-white\/15 { background-color: rgba(255, 255, 255, 0.15); }
+.bg-white\/70 { background-color: rgba(255, 255, 255, 0.7); }
+.block { display: block; }
+.border { border-width: 1px; border-style: solid; }
+.border-0 { border-width: 0; }
+.border-\[\#2c4a3e\] { border-color: #2c4a3e; }
+.border-\[\#c9dcd2\] { border-color: #c9dcd2; }
+.border-\[\#cfc6b8\] { border-color: #cfc6b8; }
+.border-\[\#d8cfc2\] { border-color: #d8cfc2; }
+.border-\[\#dfd7cb\] { border-color: #dfd7cb; }
+.border-\[\#e2d4bc\] { border-color: #e2d4bc; }
+.border-\[\#e6dfd5\] { border-color: #e6dfd5; }
+.border-\[\#e8e1d7\] { border-color: #e8e1d7; }
+.border-\[\#ece5da\] { border-color: #ece5da; }
+.border-\[\#efeae2\] { border-color: #efeae2; }
+.border-\[\#f0ebe3\] { border-color: #f0ebe3; }
+.border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+.border-dashed { border-style: dashed; }
+.border-rose-200 { border-color: #fecdd3; }
+.border-t { border-top-width: 1px; border-top-style: solid; }
+.border-white\/15 { border-color: rgba(255, 255, 255, 0.15); }
+.border-white\/20 { border-color: rgba(255, 255, 255, 0.2); }
+.bottom-0 { bottom: 0px; }
+.bottom-20 { bottom: 5rem; }
+.cursor-not-allowed { cursor: not-allowed; }
+.cursor-pointer { cursor: pointer; }
+.disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+.disabled\:opacity-40:disabled { opacity: 0.40; }
+.disabled\:opacity-45:disabled { opacity: 0.45; }
+.fixed { position: fixed; }
+.flex { display: flex; }
+.flex-1 { flex: 1 1 0%; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.focus\:bg-white:focus { background-color: #ffffff; }
+.focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+.font-bold { font-weight: 700; }
+.font-medium { font-weight: 500; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.font-normal { font-weight: 400; }
+.font-semibold { font-weight: 600; }
+.from-\[\#2c4a3e\] { --tw-grad-from: #2c4a3e; }
+.gap-0\.5 { gap: 0.125rem; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-x-2 { column-gap: 0.5rem; }
+.gap-y-0\.5 { row-gap: 0.125rem; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.h-10 { height: 2.5rem; }
+.h-14 { height: 3.5rem; }
+.h-16 { height: 4rem; }
+.h-3 { height: 0.75rem; }
+.h-3\.5 { height: 0.875rem; }
+.h-4 { height: 1rem; }
+.h-5 { height: 1.25rem; }
+.h-6 { height: 1.5rem; }
+.h-7 { height: 1.75rem; }
+.h-9 { height: 2.25rem; }
+.hidden { display: none; }
+.hover\:bg-\[\#e5efe9\]:hover { background-color: #e5efe9; }
+.hover\:bg-\[\#e6dfd5\]\/60:hover { background-color: rgba(230, 223, 213, 0.6); }
+.hover\:bg-\[\#e9f0ec\]:hover { background-color: #e9f0ec; }
+.hover\:bg-\[\#efe9df\]:hover { background-color: #efe9df; }
+.hover\:bg-\[\#faf7f2\]:hover { background-color: #faf7f2; }
+.hover\:bg-black\/10:hover { background-color: rgba(0, 0, 0, 0.1); }
+.hover\:bg-black\/5:hover { background-color: rgba(0, 0, 0, 0.05); }
+.hover\:bg-rose-50:hover { background-color: #fff1f2; }
+.hover\:bg-rose-700:hover { background-color: #be123c; }
+.hover\:bg-white\/25:hover { background-color: rgba(255, 255, 255, 0.25); }
+.hover\:text-\[\#1f2622\]:hover { color: #1f2622; }
+.hover\:text-\[\#2c4a3e\]:hover { color: #2c4a3e; }
+.hover\:text-rose-700:hover { color: #be123c; }
+.hover\:underline:hover { text-decoration-line: underline; }
+.inline-flex { display: inline-flex; }
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.inset-x-0 { left: 0; right: 0; }
+.italic { font-style: italic; }
+.items-baseline { align-items: baseline; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.leading-none { line-height: 1; }
+.leading-relaxed { line-height: 1.625; }
+.leading-snug { line-height: 1.375; }
+.leading-tight { line-height: 1.25; }
+.left-3\.5 { left: 0.875rem; }
+.max-h-52 { max-height: 13rem; }
+.max-h-96 { max-height: 24rem; }
+.max-h-\[90dvh\] { max-height: 90dvh; }
+.max-h-\[90vh\] { max-height: 90vh; }
+.max-w-2xl { max-width: 42rem; }
+.max-w-6xl { max-width: 72rem; }
+.max-w-full { max-width: 100%; }
+.max-w-lg { max-width: 32rem; }
+.max-w-md { max-width: 28rem; }
+.max-w-sm { max-width: 24rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-1\.5 { margin-bottom: 0.375rem; }
+.mb-2\.5 { margin-bottom: 0.625rem; }
+.min-h-0 { min-height: 0px; }
+.min-h-\[26px\] { min-height: 26px; }
+.min-h-screen { min-height: 100vh; }
+.min-w-0 { min-width: 0px; }
+.min-w-\[140px\] { min-width: 140px; }
+.min-w-\[160px\] { min-width: 160px; }
+.min-w-\[92px\] { min-width: 92px; }
+.ml-1 { margin-left: 0.25rem; }
+.ml-1\.5 { margin-left: 0.375rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-1\.5 { margin-top: 0.375rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.my-auto { margin-top: auto; margin-bottom: auto; }
+.opacity-30 { opacity: 0.30; }
+.opacity-45 { opacity: 0.45; }
+.opacity-60 { opacity: 0.60; }
+.overflow-hidden { overflow: hidden; }
+.overflow-x-auto { overflow-x: auto; }
+.overflow-y-auto { overflow-y: auto; }
+.overscroll-contain { overscroll-behavior: contain; }
+.p-0 { padding: 0px; }
+.p-0\.5 { padding: 0.125rem; }
+.p-1 { padding: 0.25rem; }
+.p-1\.5 { padding: 0.375rem; }
+.p-10 { padding: 2.5rem; }
+.p-2 { padding: 0.5rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-3\.5 { padding: 0.875rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.p-6 { padding: 1.5rem; }
+.p-8 { padding: 2rem; }
+.pb-1\.5 { padding-bottom: 0.375rem; }
+.pb-28 { padding-bottom: 7rem; }
+.pb-4 { padding-bottom: 1rem; }
+.pb-8 { padding-bottom: 2rem; }
+.pl-10 { padding-left: 2.5rem; }
+.pl-2 { padding-left: 0.5rem; }
+.pl-2\.5 { padding-left: 0.625rem; }
+.pointer-events-none { pointer-events: none; }
+.pr-1 { padding-right: 0.25rem; }
+.pr-9 { padding-right: 2.25rem; }
+.pt-1 { padding-top: 0.25rem; }
+.pt-2 { padding-top: 0.5rem; }
+.pt-2\.5 { padding-top: 0.625rem; }
+.pt-3 { padding-top: 0.75rem; }
+.px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.relative { position: relative; }
+.resize-y { resize: vertical; }
+.right-2\.5 { right: 0.625rem; }
+.right-4 { right: 1rem; }
+.rounded { border-radius: 0.25rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-full { border-radius: 9999px; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-md { border-radius: 0.375rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+.shadow-\[0_-4px_14px_rgba\(31\,38\,34\,0\.08\)\] { box-shadow: 0 -4px 14px rgba(31,38,34,0.08); }
+.shadow-\[0_-4px_16px_rgba\(31\,38\,34\,0\.08\)\] { box-shadow: 0 -4px 16px rgba(31,38,34,0.08); }
+.shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.shrink-0 { flex-shrink: 0; }
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+.space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+.space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+.space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+.space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
+.sticky { position: sticky; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.text-\[\#1f2622\] { color: #1f2622; }
+.text-\[\#21382f\] { color: #21382f; }
+.text-\[\#2c3330\] { color: #2c3330; }
+.text-\[\#2c4a3e\] { color: #2c4a3e; }
+.text-\[\#3f4742\] { color: #3f4742; }
+.text-\[\#4e5752\] { color: #4e5752; }
+.text-\[\#5c6560\] { color: #5c6560; }
+.text-\[\#6a736e\] { color: #6a736e; }
+.text-\[\#6f5120\] { color: #6f5120; }
+.text-\[\#6f7873\] { color: #6f7873; }
+.text-\[\#737b76\] { color: #737b76; }
+.text-\[\#7c8580\] { color: #7c8580; }
+.text-\[\#8a6428\] { color: #8a6428; }
+.text-\[\#8a928d\] { color: #8a928d; }
+.text-\[\#8c7b63\] { color: #8c7b63; }
+.text-\[\#8c948f\] { color: #8c948f; }
+.text-\[\#949c97\] { color: #949c97; }
+.text-\[10px\] { font-size: 10px; }
+.text-\[11px\] { font-size: 11px; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-center { text-align: center; }
+.text-emerald-100\/85 { color: rgba(209, 250, 229, 0.85); }
+.text-emerald-100\/90 { color: rgba(209, 250, 229, 0.9); }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-rose-600 { color: #e11d48; }
+.text-rose-800 { color: #9f1239; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-white { color: #ffffff; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.to-\[\#233b31\] { --tw-grad-to: #233b31; }
+.top-0 { top: 0px; }
+.top-1\/2 { top: 50%; }
+.tracking-tight { letter-spacing: -0.025em; }
+.tracking-wide { letter-spacing: 0.025em; }
+.tracking-wider { letter-spacing: 0.05em; }
+.transition { transition-property: color, background-color, border-color, opacity, box-shadow, transform; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.transition-transform { transition-property: transform; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uppercase { text-transform: uppercase; }
+.via-\[\#325446\] { --tw-grad-via: #325446; }
+.w-10 { width: 2.5rem; }
+.w-14 { width: 3.5rem; }
+.w-28 { width: 7rem; }
+.w-3 { width: 0.75rem; }
+.w-3\.5 { width: 0.875rem; }
+.w-4 { width: 1rem; }
+.w-5 { width: 1.25rem; }
+.w-6 { width: 1.5rem; }
+.w-7 { width: 1.75rem; }
+.w-9 { width: 2.25rem; }
+.w-full { width: 100%; }
+.whitespace-nowrap { white-space: nowrap; }
+.z-10 { z-index: 10; }
+.z-30 { z-index: 30; }
+.z-50 { z-index: 50; }
+.z-\[60\] { z-index: 60; }
+.divide-\[\#f2ede6\] > :not([hidden]) ~ :not([hidden]) { border-top-color: #f2ede6; }
+.divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-top-style: solid; }
+.placeholder\:text-\[\#868e89\]::placeholder { color: #868e89; }
+.placeholder\:text-\[\#8c948f\]::placeholder { color: #8c948f; }
+@media (min-width: 640px) {
+.sm\:block { display: block; }
+.sm\:flex-row { flex-direction: row; }
+.sm\:gap-2 { gap: 0.5rem; }
+.sm\:gap-3 { gap: 0.75rem; }
+.sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sm\:h-10 { height: 2.5rem; }
+.sm\:hidden { display: none; }
+.sm\:inline { display: inline; }
+.sm\:items-center { align-items: center; }
+.sm\:justify-between { justify-content: space-between; }
+.sm\:p-12 { padding: 3rem; }
+.sm\:p-4 { padding: 1rem; }
+.sm\:p-5 { padding: 1.25rem; }
+.sm\:p-6 { padding: 1.5rem; }
+.sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.sm\:px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.sm\:space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+.sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+.sm\:text-\[17px\] { font-size: 17px; }
+.sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.sm\:w-10 { width: 2.5rem; }
+.sm\:w-32 { width: 8rem; }
+.sm\:w-44 { width: 11rem; }
+.sm\:w-52 { width: 13rem; }
+.sm\:w-64 { width: 16rem; }
+.sm\:w-auto { width: auto; }
+}
+@media (min-width: 768px) {
+.md\:block { display: block; }
+.md\:bottom-5 { bottom: 1.25rem; }
+.md\:flex-row { flex-direction: row; }
+.md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.md\:hidden { display: none; }
+.md\:pb-10 { padding-bottom: 2.5rem; }
+}
+@media (min-width: 1024px) {
+.lg\:grid-cols-\[270px_1fr\] { grid-template-columns: 270px 1fr; }
+.lg\:inline-flex { display: inline-flex; }
+}
+.hidden { display: none !important; }
+:root { color-scheme: light; }
     :root {
       --bg-cream: #faf7f2;
       --bg-card: #ffffff;
@@ -277,6 +624,32 @@
       background: var(--accent-soft);
       color: var(--accent);
     }
+  
+    /* Firebase Sync & Auth UI */
+    .sync-pill { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 600; border: 1px solid #d8cfc2; background: #ffffff; color: #3f4742; white-space: nowrap; }
+    .sync-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #8c948f; display: inline-block; flex-shrink: 0; }
+    .sync-pill.live { background: #e9f0ec; border-color: #c9dcd2; color: #21382f; }
+    .sync-pill.live .sync-dot { background: #16a34a; }
+    .sync-pill.saving { background: #f5efe3; border-color: #e2d4bc; color: #6f5120; }
+    .sync-pill.saving .sync-dot { background: #d97706; }
+    .sync-pill.offline { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+    .sync-pill.offline .sync-dot { background: #e11d48; }
+    .fb-overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 1rem; background: linear-gradient(135deg, #2c4a3e 0%, #233b31 100%); overflow-y: auto; }
+    .fb-card { width: 100%; max-width: 26rem; background: #ffffff; border: 1px solid #e6dfd5; border-radius: 1.25rem; box-shadow: 0 24px 60px rgba(0,0,0,0.28); overflow: hidden; }
+    .fb-card-head { background: #faf7f2; border-bottom: 1px solid #e6dfd5; padding: 1.5rem 1.5rem 1.25rem; text-align: center; }
+    .fb-card-body { padding: 1.5rem; }
+    .fb-google-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem; padding: 0.6875rem 1rem; border-radius: 0.625rem; border: 1px solid #d8cfc2; background: #ffffff; color: #1f2622; font-size: 0.875rem; font-weight: 600; transition: background 0.15s ease; }
+    .fb-google-btn:hover { background: #faf7f2; }
+    .fb-divider { display: flex; align-items: center; gap: 0.75rem; color: #7c8580; font-size: 0.75rem; margin: 1rem 0; }
+    .fb-divider::before, .fb-divider::after { content: ''; flex: 1; height: 1px; background: #e6dfd5; }
+    .fb-setup-banner { background: #f5efe3; border-bottom: 1px solid #e2d4bc; color: #5c4318; font-size: 0.75rem; padding: 0.5rem 1rem; }
+    .fb-input { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #dfd7cb; border-radius: 0.5rem; font-size: 0.875rem; background: #ffffff; color: #1f2622; }
+    .fb-input:focus { outline: none; border-color: #2c4a3e; box-shadow: 0 0 0 2px rgba(44, 74, 62, 0.15); }
+    .fb-error { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 500; }
+    .fb-info { background: #e9f0ec; border: 1px solid #c9dcd2; color: #21382f; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 500; }
+    .fb-link-btn { background: none; border: none; color: #2c4a3e; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; }
+    .fb-user-bar { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -301,6 +674,11 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="fb-user-bar hidden sm:inline-flex">
+          <span id="fb-sync-pill" class="sync-pill" title="Cloud sync status"><span class="sync-dot"></span><span id="fb-sync-text">Local Mode</span></span>
+          <span id="fb-user-email-badge" class="hidden text-xs font-medium text-[#5c6560] px-2 py-1 rounded-md bg-white border border-[#e6dfd5]"></span>
+          <button id="btn-fb-signout" type="button" class="hidden btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-medium">Sign Out</button>
+        </div>
         <button id="btn-export" type="button" class="btn-secondary inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap" title="Save / Export directory or Backup & Restore">
           <svg class="w-4 h-4 text-[#5c6560]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
@@ -363,7 +741,9 @@
               Edits auto-save in your browser. Use <strong>Save / Export</strong> above to download a copy (.xlsx or .csv).
             </p>
             <div class="flex flex-wrap items-center gap-2 mt-2 sm:hidden">
-              <button id="btn-export-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 border border-white/20">
+              <span id="fb-sync-pill-mobile" class="sync-pill" style="padding:0.15rem 0.5rem;font-size:0.625rem;"><span class="sync-dot"></span><span id="fb-sync-text-mobile">Local</span></span>
+            <button id="btn-fb-signout-mobile" type="button" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 transition">Sign Out</button>
+            <button id="btn-export-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 border border-white/20">
                 Backup &amp; Export
               </button>
               <button id="btn-reset-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 border border-white/20">
@@ -498,7 +878,7 @@
         </button>
       </div>
 
-      <form id="household-form" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <form id="household-form" novalidate class="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-5 overscroll-contain">
         <input type="hidden" id="field-id" />
 
@@ -635,9 +1015,12 @@
         </div>
         </div>
 
-        <div class="shrink-0 sticky bottom-0 z-10 px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] shadow-[0_-4px_14px_rgba(31,38,34,0.08)] flex items-center justify-end gap-2.5">
-          <button id="btn-cancel-modal" type="button" class="btn-secondary px-4 py-2.5 rounded-lg text-sm font-medium">Cancel</button>
-          <button id="btn-save-household" type="submit" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm">Save Changes</button>
+        <div class="shrink-0 sticky bottom-0 z-10 px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] shadow-[0_-4px_14px_rgba(31,38,34,0.08)] space-y-2">
+          <div id="household-form-error" class="hidden rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 text-xs font-medium"></div>
+          <div class="flex items-center justify-end gap-2.5">
+            <button id="btn-cancel-modal" type="button" class="btn-secondary px-4 py-2.5 rounded-lg text-sm font-medium">Cancel</button>
+            <button id="btn-save-household" type="button" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm">Save Changes</button>
+          </div>
         </div>
       </form>
     </div>
@@ -725,6 +1108,10 @@
             </label>
           </div>
           <div id="restore-status-note" class="hidden rounded-lg bg-[#e9f0ec] border border-[#c9dcd2] px-3 py-2 text-xs text-[#21382f] leading-relaxed"></div>
+          <div id="fb-cloud-export-box" class="hidden rounded-lg bg-[#eef4f0] border border-[#c9dcd2] px-3 py-2.5 space-y-2">
+            <p class="text-[11px] text-[#21382f] leading-relaxed"><strong>Cloud Sync Active:</strong> Restoring a <code>.json</code> or <code>.csv</code> backup uploads all households, ID-preserving parent–child links, and email lists to Firestore in batches.</p>
+            <button id="btn-fb-push-cloud" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Push Current Data to Cloud</button>
+          </div>
         </div>
       </div>
 
@@ -741,7 +1128,7 @@
       <div class="shrink-0 px-5 py-3.5 border-b border-[#e6dfd5] bg-[#faf7f2]">
         <h3 id="list-name-modal-title" class="font-display text-lg font-bold text-[#1f2622]">New Email List</h3>
       </div>
-      <form id="list-name-form" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <form id="list-name-form" novalidate class="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-3.5">
           <div>
             <label for="field-list-name" class="block text-xs font-semibold text-[#3f4742] mb-1">List Name <span class="text-rose-600">*</span></label>
@@ -770,7 +1157,7 @@
         </div>
         <div class="shrink-0 sticky bottom-0 px-5 py-3 border-t border-[#e6dfd5] bg-[#faf7f2] flex items-center justify-end gap-2">
           <button id="btn-cancel-list-name" type="button" class="btn-secondary px-3.5 py-2 rounded-lg text-sm font-medium">Cancel</button>
-          <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Save List</button>
+          <button id="btn-save-list-name" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Save List</button>
         </div>
       </form>
     </div>
@@ -780,8 +1167,48 @@
   <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    const STORAGE_KEY = 'family_directory_blank_v1';
-    const EMAIL_LISTS_KEY = 'family_directory_blank_email_lists_v1';
+    // =========================================================================
+    // FIREBASE CONFIGURATION — Paste your Firebase Web App config values below.
+    // While placeholders remain ("YOUR_..."), the app runs safely in Local Mode.
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCiYq4Tdg1vIIZ-sIwvYMt7XVO4bR3HND4",
+      authDomain: "family-directory-c9018.firebaseapp.com",
+      projectId: "family-directory-c9018",
+      storageBucket: "family-directory-c9018.firebasestorage.app",
+      messagingSenderId: "409796164988",
+      appId: "1:409796164988:web:20c5ea038981998e30b8f9",
+      measurementId: "G-6CFDCF1C37"
+    };
+
+    function isFirebaseConfigured() {
+      return Boolean(
+        FIREBASE_CONFIG &&
+        typeof FIREBASE_CONFIG.apiKey === 'string' &&
+        typeof FIREBASE_CONFIG.projectId === 'string' &&
+        FIREBASE_CONFIG.apiKey.trim().length > 8 &&
+        FIREBASE_CONFIG.projectId.trim().length > 2 &&
+        !FIREBASE_CONFIG.apiKey.includes('YOUR_') &&
+        !FIREBASE_CONFIG.projectId.includes('YOUR_')
+      );
+    }
+
+    // ---------- Firebase Runtime State ----------
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUser = null;
+    let fbCloudActive = false;
+    let fbAuthMode = 'signin'; // 'signin' | 'signup'
+    let fbUnsubHouseholds = null;
+    let fbUnsubEmailLists = null;
+    let fbLastCloudHouseholds = new Map(); // id -> serialized JSON
+    let fbLastCloudLists = new Map();      // id -> serialized JSON
+    let fbLocalWriteInFlight = false;
+    let fbSaveTimer = null;
+    let fbListSaveTimer = null;
+
+    const STORAGE_KEY = 'family_directory_firebase_v1';
+    const EMAIL_LISTS_KEY = 'family_directory_firebase_email_lists_v1';
 
     const INITIAL_HOUSEHOLDS = [];
 
@@ -869,8 +1296,21 @@
     function saveEmailLists() {
       try {
         localStorage.setItem(EMAIL_LISTS_KEY, JSON.stringify(emailLists));
+        if (fbCloudActive) scheduleCloudSyncEmailLists();
+        return true;
       } catch (err) {
-        // Storage unavailable
+        if (!fbCloudActive) warnStorageUnavailableOnce();
+        if (fbCloudActive) scheduleCloudSyncEmailLists();
+        return false;
+      }
+    }
+
+    let storageWarningShown = false;
+    function warnStorageUnavailableOnce() {
+      if (storageWarningShown) return;
+      storageWarningShown = true;
+      if (typeof showToast === 'function') {
+        showToast('Saved for this session only (browser storage is blocked). Use Save / Export to keep a backup.', 'error');
       }
     }
 
@@ -889,6 +1329,9 @@
           ? `&#10003; Changes auto-saved locally at ${now}. Use <strong>Save / Export</strong> to download a copy (.xlsx or .csv).`
           : `Changes kept for this session. Use <strong>Save / Export</strong> above to download a copy (.xlsx or .csv).`;
       }
+      if (!ok && !fbCloudActive) warnStorageUnavailableOnce();
+      if (fbCloudActive) scheduleCloudSyncHouseholds();
+      return ok;
     }
 
     function normalizeHousehold(h, idx) {
@@ -1164,16 +1607,38 @@
         </a>
       `);
 
-      const addressBlock = (h.address || locLine)
+      const fullAddr = [h.address, locLine].filter(Boolean).join(', ');
+      const encodedAddr = fullAddr ? encodeURIComponent(fullAddr) : '';
+      const googleMapsUrl = encodedAddr ? `https://www.google.com/maps/dir/?api=1&destination=${encodedAddr}` : '';
+      const appleMapsUrl = encodedAddr ? `https://maps.apple.com/?daddr=${encodedAddr}` : '';
+      const primaryMapsUrl = (/iPad|iPhone|iPod/.test(navigator.userAgent || '')) ? appleMapsUrl : googleMapsUrl;
+
+      const addressBlock = fullAddr
         ? `
           <div class="flex items-start gap-2 text-xs sm:text-sm text-[#4e5752]">
             <svg class="w-4 h-4 text-[#8c7b63] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z" />
               <circle cx="12" cy="11" r="2.2" />
             </svg>
-            <div class="min-w-0">
-              ${h.address ? `<div>${escapeHtml(h.address)}</div>` : ''}
-              ${locLine ? `<div class="text-[#6a736e]">${escapeHtml(locLine)}</div>` : ''}
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <a href="${primaryMapsUrl}" target="_blank" rel="noopener noreferrer" class="block hover:text-[#2c4a3e] hover:underline" title="Open directions in Maps">
+                ${h.address ? `<div>${escapeHtml(h.address)}</div>` : ''}
+                ${locLine ? `<div class="text-[#6a736e]">${escapeHtml(locLine)}</div>` : ''}
+              </a>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#faf7f2] hover:bg-[#e9f0ec] border border-[#ece5da] text-[11px] font-medium text-[#2c4a3e] transition" title="Get directions in Google Maps">
+                  <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                  <span>Google Maps</span>
+                </a>
+                <a href="${appleMapsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#faf7f2] hover:bg-[#e9f0ec] border border-[#ece5da] text-[11px] font-medium text-[#2c4a3e] transition" title="Get directions in Apple Maps">
+                  <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                  <span>Apple Maps</span>
+                </a>
+                <button type="button" data-action="copy-address" data-address="${escapeHtml(fullAddr)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#faf7f2] hover:bg-[#efe9df] border border-[#ece5da] text-[11px] font-medium text-[#4e5752] transition" title="Copy address for Waze or texting">
+                  <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
             </div>
           </div>
         `
@@ -1512,6 +1977,34 @@
     }
 
     // ---------- Toast ----------
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg || 'Copied to clipboard'),
+          () => fallbackCopyText(text, successMsg)
+        );
+      } else {
+        fallbackCopyText(text, successMsg);
+      }
+    }
+    function fallbackCopyText(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(successMsg || 'Copied to clipboard');
+      } catch (err) {
+        showToast('Could not copy automatically. Long-press the address to copy.', 'error');
+      }
+    }
+
     function showToast(message, type = 'success') {
       const wrap = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -1765,6 +2258,7 @@
     function openHouseholdModal(id = null) {
       editingId = id;
       setLinkError('');
+      setHouseholdFormError('');
       const modal = document.getElementById('household-modal');
       const title = document.getElementById('modal-title');
       const cellWrap = document.getElementById('cell-rows-container');
@@ -1829,6 +2323,7 @@
       pendingChildSelection.clear();
       childChecklistQuery = '';
       setLinkError('');
+      setHouseholdFormError('');
     }
 
     function handleAddParentLink() {
@@ -1901,11 +2396,31 @@
       }
     }
 
+    function setHouseholdFormError(msg) {
+      const el = document.getElementById('household-form-error');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
     function handleSaveHousehold(e) {
-      e.preventDefault();
-      const firstName = document.getElementById('field-first-name').value.trim();
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      setHouseholdFormError('');
+      try {
+      const firstNameEl = document.getElementById('field-first-name');
+      const firstName = (firstNameEl ? firstNameEl.value : '').trim();
       if (!firstName) {
-        document.getElementById('field-first-name').focus();
+        setHouseholdFormError('Please enter a First Name before saving.');
+        showToast('Please enter a First Name before saving.', 'error');
+        if (firstNameEl) {
+          firstNameEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstNameEl.focus();
+        }
         return;
       }
       const lastName = document.getElementById('field-last-name').value.trim() || '';
@@ -1949,8 +2464,8 @@
         existing.childIds = Array.from(new Set(draftChildIds));
       } else {
         isNew = true;
-        targetId = `hh-${Date.now()}`;
-        const maxOrder = households.reduce((m, h) => Math.max(m, h.order), 0);
+        targetId = `hh-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const maxOrder = households.reduce((m, h) => Math.max(m, Number.isFinite(h.order) ? h.order : 0), 0);
         households.push({
           id: targetId,
           order: maxOrder + 1,
@@ -1990,7 +2505,14 @@
       saveState();
       closeHouseholdModal();
       render();
-      showToast(isNew ? `Added ${firstName} ${lastName}` : `Saved ${firstName} ${lastName}`);
+      const savedLabel = [firstName, lastName].filter(Boolean).join(' ');
+      showToast(isNew ? `Added ${savedLabel}` : `Saved ${savedLabel}`);
+      } catch (err) {
+        console.error('Failed to save household:', err);
+        const msg = 'Could not save household: ' + (err && err.message ? err.message : 'Unexpected error');
+        setHouseholdFormError(msg);
+        showToast(msg, 'error');
+      }
     }
 
     // ---------- Confirm Modal ----------
@@ -2368,9 +2890,15 @@
     }
 
     function handleSaveListName(e) {
-      e.preventDefault();
-      const name = document.getElementById('field-list-name').value.trim();
-      if (!name) return;
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      try {
+      const nameEl = document.getElementById('field-list-name');
+      const name = (nameEl ? nameEl.value : '').trim();
+      if (!name) {
+        showToast('Please enter a list name.', 'error');
+        if (nameEl) nameEl.focus();
+        return;
+      }
       const extraEl = document.getElementById('field-list-extra-emails');
       const rawExtras = extraEl ? extraEl.value.trim() : '';
       const extraEmails = rawExtras
@@ -2392,6 +2920,10 @@
       saveEmailLists();
       closeListNameModal();
       render();
+      } catch (err) {
+        console.error('Failed to save email list:', err);
+        showToast('Could not save email list: ' + (err && err.message ? err.message : 'Unexpected error'), 'error');
+      }
     }
 
     function getListEmailDetails(list) {
@@ -3659,6 +4191,7 @@
       });
 
       document.getElementById('list-name-form').addEventListener('submit', handleSaveListName);
+      document.getElementById('btn-save-list-name').addEventListener('click', handleSaveListName);
       document.getElementById('new-list-hh-search').addEventListener('input', e => {
         newListSearchQuery = e.target.value;
         renderNewListChecklist();
@@ -3719,6 +4252,10 @@
         if (action === 'edit') openHouseholdModal(id);
         else if (action === 'delete') deleteHousehold(id);
         else if (action === 'jump') jumpToHousehold(id);
+        else if (action === 'copy-address') {
+          const addr = btn.dataset.address || '';
+          if (addr) copyTextToClipboard(addr, 'Address copied to clipboard');
+        }
         else if (action === 'toggle-tree') {
           if (collapsedTreeNodes.has(id)) collapsedTreeNodes.delete(id);
           else collapsedTreeNodes.add(id);
@@ -3755,6 +4292,7 @@
         renderChildChecklist();
       });
       document.getElementById('household-form').addEventListener('submit', handleSaveHousehold);
+      document.getElementById('btn-save-household').addEventListener('click', handleSaveHousehold);
 
       // Backdrop click closes modals
       document.getElementById('household-modal').addEventListener('click', e => {
@@ -3788,11 +4326,466 @@
       });
     }
 
+
+    // ---------- Firebase Auth & Real-Time Firestore Sync ----------
+    function updateSyncPill(state, label) {
+      const pairs = [
+        ['fb-sync-pill', 'fb-sync-text'],
+        ['fb-sync-pill-mobile', 'fb-sync-text-mobile']
+      ];
+      for (const [pillId, textId] of pairs) {
+        const pill = document.getElementById(pillId);
+        const text = document.getElementById(textId);
+        if (pill) {
+          pill.classList.remove('live', 'saving', 'offline');
+          if (state === 'live' || state === 'saving' || state === 'offline') {
+            pill.classList.add(state);
+          }
+        }
+        if (text) text.textContent = label;
+      }
+      const cloudBox = document.getElementById('fb-cloud-export-box');
+      if (cloudBox) cloudBox.classList.toggle('hidden', !fbCloudActive);
+    }
+
+    function setFbAuthMessage(errMsg, infoMsg) {
+      const errEl = document.getElementById('fb-auth-error');
+      const infoEl = document.getElementById('fb-auth-info');
+      if (errEl) {
+        errEl.textContent = errMsg || '';
+        errEl.classList.toggle('hidden', !errMsg);
+      }
+      if (infoEl) {
+        infoEl.textContent = infoMsg || '';
+        infoEl.classList.toggle('hidden', !infoMsg);
+      }
+    }
+
+    function stopFirestoreListeners() {
+      if (fbUnsubHouseholds) { fbUnsubHouseholds(); fbUnsubHouseholds = null; }
+      if (fbUnsubEmailLists) { fbUnsubEmailLists(); fbUnsubEmailLists = null; }
+      fbCloudActive = false;
+    }
+
+    function serializeHouseholdForCloud(h) {
+      return {
+        id: String(h.id),
+        order: Number.isFinite(h.order) ? h.order : 0,
+        firstName: String(h.firstName || '').trim(),
+        lastName: String(h.lastName || '').trim(),
+        spouse: String(h.spouse || '').trim(),
+        address: String(h.address || '').trim(),
+        city: String(h.city || '').trim(),
+        state: String(h.state || '').trim().toUpperCase(),
+        zip: String(h.zip || '').trim(),
+        homePhone: String(h.homePhone || '').trim(),
+        cells: Array.isArray(h.cells) ? h.cells.map(c => ({ label: String(c.label || 'Cell'), number: String(c.number || '') })) : [],
+        emails: Array.isArray(h.emails) ? h.emails.map(e => String(e || '').trim()).filter(Boolean) : [],
+        notes: String(h.notes || '').trim(),
+        parentIds: Array.isArray(h.parentIds) ? Array.from(new Set(h.parentIds.map(String))) : [],
+        childIds: Array.isArray(h.childIds) ? Array.from(new Set(h.childIds.map(String))) : []
+      };
+    }
+
+    function serializeListForCloud(l) {
+      return {
+        id: String(l.id),
+        name: String(l.name || '').trim(),
+        memberIds: Array.isArray(l.memberIds) ? Array.from(new Set(l.memberIds.map(String))) : [],
+        extraEmails: Array.isArray(l.extraEmails) ? Array.from(new Set(l.extraEmails.map(e => String(e || '').trim()).filter(Boolean))) : []
+      };
+    }
+
+    async function commitOpsInBatches(ops) {
+      if (!fbDb || ops.length === 0) return;
+      const CHUNK = 450;
+      for (let i = 0; i < ops.length; i += CHUNK) {
+        const batch = fbDb.batch();
+        const slice = ops.slice(i, i + CHUNK);
+        for (const op of slice) {
+          if (op.type === 'set') batch.set(op.ref, op.data);
+          else if (op.type === 'delete') batch.delete(op.ref);
+        }
+        await batch.commit();
+      }
+    }
+
+    function scheduleCloudSyncHouseholds() {
+      if (!fbCloudActive || !fbDb) return;
+      updateSyncPill('saving', 'Saving...');
+      if (fbSaveTimer) clearTimeout(fbSaveTimer);
+      fbSaveTimer = setTimeout(() => { syncHouseholdsToCloud(); }, 180);
+    }
+
+    async function syncHouseholdsToCloud(forceAll = false) {
+      if (!fbCloudActive || !fbDb) return;
+      try {
+        fbLocalWriteInFlight = true;
+        updateSyncPill('saving', 'Saving...');
+        const currentIds = new Set();
+        const ops = [];
+        for (const h of households) {
+          const clean = serializeHouseholdForCloud(h);
+          const json = JSON.stringify(clean);
+          currentIds.add(clean.id);
+          if (forceAll || fbLastCloudHouseholds.get(clean.id) !== json) {
+            ops.push({ type: 'set', ref: fbDb.collection('households').doc(clean.id), data: clean });
+            fbLastCloudHouseholds.set(clean.id, json);
+          }
+        }
+        for (const oldId of Array.from(fbLastCloudHouseholds.keys())) {
+          if (!currentIds.has(oldId)) {
+            ops.push({ type: 'delete', ref: fbDb.collection('households').doc(oldId) });
+            fbLastCloudHouseholds.delete(oldId);
+          }
+        }
+        if (ops.length > 0) {
+          await commitOpsInBatches(ops);
+        }
+        updateSyncPill('live', 'Live Synced');
+      } catch (err) {
+        console.error('Firestore household sync error:', err);
+        updateSyncPill('offline', 'Sync Error');
+        showToast('Cloud sync failed: ' + (err && err.message ? err.message : 'Check connection or access'), 'error');
+      } finally {
+        fbLocalWriteInFlight = false;
+      }
+    }
+
+    function scheduleCloudSyncEmailLists() {
+      if (!fbCloudActive || !fbDb) return;
+      updateSyncPill('saving', 'Saving...');
+      if (fbListSaveTimer) clearTimeout(fbListSaveTimer);
+      fbListSaveTimer = setTimeout(() => { syncEmailListsToCloud(); }, 180);
+    }
+
+    async function syncEmailListsToCloud(forceAll = false) {
+      if (!fbCloudActive || !fbDb) return;
+      try {
+        fbLocalWriteInFlight = true;
+        updateSyncPill('saving', 'Saving...');
+        const currentIds = new Set();
+        const ops = [];
+        for (const l of emailLists) {
+          const clean = serializeListForCloud(l);
+          const json = JSON.stringify(clean);
+          currentIds.add(clean.id);
+          if (forceAll || fbLastCloudLists.get(clean.id) !== json) {
+            ops.push({ type: 'set', ref: fbDb.collection('emailLists').doc(clean.id), data: clean });
+            fbLastCloudLists.set(clean.id, json);
+          }
+        }
+        for (const oldId of Array.from(fbLastCloudLists.keys())) {
+          if (!currentIds.has(oldId)) {
+            ops.push({ type: 'delete', ref: fbDb.collection('emailLists').doc(oldId) });
+            fbLastCloudLists.delete(oldId);
+          }
+        }
+        if (ops.length > 0) {
+          await commitOpsInBatches(ops);
+        }
+        updateSyncPill('live', 'Live Synced');
+      } catch (err) {
+        console.error('Firestore email list sync error:', err);
+        updateSyncPill('offline', 'Sync Error');
+        showToast('Cloud email list sync failed: ' + (err && err.message ? err.message : 'Error'), 'error');
+      } finally {
+        fbLocalWriteInFlight = false;
+      }
+    }
+
+    function showAccessDenied(user, reasonText, showResendVerify = false) {
+      stopFirestoreListeners();
+      document.getElementById('fb-auth-overlay').classList.add('hidden');
+      const denied = document.getElementById('fb-access-denied-overlay');
+      document.getElementById('fb-denied-email').textContent = (user && user.email) ? user.email : 'Unknown account';
+      if (reasonText) document.getElementById('fb-denied-reason').textContent = reasonText;
+      const resendBtn = document.getElementById('btn-fb-verify-resend');
+      if (resendBtn) resendBtn.classList.toggle('hidden', !showResendVerify);
+      denied.classList.remove('hidden');
+      updateSyncPill('offline', 'No Access');
+    }
+
+    function startFirestoreSync(user) {
+      stopFirestoreListeners();
+      if (!fbDb || !user) return;
+      document.getElementById('fb-auth-overlay').classList.add('hidden');
+      document.getElementById('fb-access-denied-overlay').classList.add('hidden');
+      updateSyncPill('saving', 'Connecting...');
+
+      // Verify read access against households collection (security rules enforce allowedEmails + email_verified)
+      fbUnsubHouseholds = fbDb.collection('households').onSnapshot(
+        snapshot => {
+          fbCloudActive = true;
+          updateSyncPill('live', 'Live Synced');
+          if (fbLocalWriteInFlight) return;
+          const next = [];
+          const nextMap = new Map();
+          snapshot.forEach(doc => {
+            const data = doc.data() || {};
+            data.id = doc.id;
+            const norm = normalizeHousehold(data, next.length);
+            next.push(norm);
+            nextMap.set(norm.id, JSON.stringify(serializeHouseholdForCloud(norm)));
+          });
+          next.sort((a, b) => a.order - b.order);
+          households = next;
+          fbLastCloudHouseholds = nextMap;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(households)); } catch (e) {}
+          render();
+        },
+        err => {
+          console.error('Households listener error:', err);
+          if (err && err.code === 'permission-denied') {
+            const needsVerify = user && user.emailVerified === false;
+            const msg = needsVerify
+              ? 'Please verify your email address using the link we sent to your inbox, then tap Check Again.'
+              : 'Your email is not on the approved family list yet. Ask a directory admin to add your email to allowedEmails in Firestore, then tap Check Again.';
+            showAccessDenied(user, msg, needsVerify);
+          } else {
+            updateSyncPill('offline', 'Offline');
+          }
+        }
+      );
+
+      fbUnsubEmailLists = fbDb.collection('emailLists').onSnapshot(
+        snapshot => {
+          if (fbLocalWriteInFlight) return;
+          const nextLists = [];
+          const nextMap = new Map();
+          snapshot.forEach(doc => {
+            const data = doc.data() || {};
+            const id = String(doc.id);
+            const name = String(data.name || '').trim();
+            if (!name) return;
+            const clean = serializeListForCloud({ id, name, memberIds: data.memberIds, extraEmails: data.extraEmails });
+            nextLists.push(clean);
+            nextMap.set(id, JSON.stringify(clean));
+          });
+          nextLists.sort((a, b) => a.name.localeCompare(b.name));
+          emailLists = nextLists;
+          fbLastCloudLists = nextMap;
+          if (emailLists.length > 0 && !emailLists.some(l => l.id === activeEmailListId)) {
+            activeEmailListId = emailLists[0].id;
+          } else if (emailLists.length === 0) {
+            activeEmailListId = null;
+          }
+          try { localStorage.setItem(EMAIL_LISTS_KEY, JSON.stringify(emailLists)); } catch (e) {}
+          render();
+        },
+        err => {
+          console.error('EmailLists listener error:', err);
+        }
+      );
+    }
+
+    function updateSignedInHeaderUI(user) {
+      const badge = document.getElementById('fb-user-email-badge');
+      const btnOut = document.getElementById('btn-fb-signout');
+      const btnOutMobile = document.getElementById('btn-fb-signout-mobile');
+      if (user) {
+        if (badge) { badge.textContent = user.email || 'Signed in'; badge.classList.remove('hidden'); }
+        if (btnOut) btnOut.classList.remove('hidden');
+        if (btnOutMobile) btnOutMobile.classList.remove('hidden');
+      } else {
+        if (badge) { badge.textContent = ''; badge.classList.add('hidden'); }
+        if (btnOut) btnOut.classList.add('hidden');
+        if (btnOutMobile) btnOutMobile.classList.add('hidden');
+      }
+    }
+
+    function wireFirebaseUI() {
+      const dismissBtn = document.getElementById('btn-dismiss-fb-banner');
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', () => {
+          document.getElementById('fb-setup-banner').classList.add('hidden');
+        });
+      }
+
+      const pushBtn = document.getElementById('btn-fb-push-cloud');
+      if (pushBtn) {
+        pushBtn.addEventListener('click', async () => {
+          if (!fbCloudActive) {
+            showToast('Sign in to an approved Firebase account first.', 'error');
+            return;
+          }
+          await syncHouseholdsToCloud(true);
+          await syncEmailListsToCloud(true);
+          showToast(`Synced ${households.length} households and ${emailLists.length} email lists to cloud.`);
+        });
+      }
+
+      const signOutHandler = async () => {
+        if (!fbAuth) return;
+        stopFirestoreListeners();
+        await fbAuth.signOut();
+      };
+      const btnOut = document.getElementById('btn-fb-signout');
+      const btnOutM = document.getElementById('btn-fb-signout-mobile');
+      const btnDeniedOut = document.getElementById('btn-fb-denied-signout');
+      if (btnOut) btnOut.addEventListener('click', signOutHandler);
+      if (btnOutM) btnOutM.addEventListener('click', signOutHandler);
+      if (btnDeniedOut) btnDeniedOut.addEventListener('click', signOutHandler);
+
+      const recheckBtn = document.getElementById('btn-fb-recheck-access');
+      if (recheckBtn) {
+        recheckBtn.addEventListener('click', async () => {
+          if (!fbAuth || !fbAuth.currentUser) return;
+          try {
+            await fbAuth.currentUser.reload();
+            await fbAuth.currentUser.getIdToken(true);
+            startFirestoreSync(fbAuth.currentUser);
+          } catch (err) {
+            showToast('Could not refresh session: ' + (err && err.message ? err.message : 'Try signing out and back in.'), 'error');
+          }
+        });
+      }
+
+      const resendBtn = document.getElementById('btn-fb-verify-resend');
+      if (resendBtn) {
+        resendBtn.addEventListener('click', async () => {
+          if (!fbAuth || !fbAuth.currentUser) return;
+          try {
+            await fbAuth.currentUser.sendEmailVerification();
+            showToast('Verification email sent. Check your inbox!');
+          } catch (err) {
+            showToast('Could not send email: ' + (err && err.message ? err.message : 'Try again shortly.'), 'error');
+          }
+        });
+      }
+
+      const googleBtn = document.getElementById('btn-fb-google');
+      if (googleBtn) {
+        googleBtn.addEventListener('click', async () => {
+          if (!fbAuth) return;
+          setFbAuthMessage('', '');
+          try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            await fbAuth.signInWithPopup(provider);
+          } catch (err) {
+            console.error('Google sign-in error:', err);
+            const msg = err && err.code === 'auth/popup-blocked'
+              ? 'Popup was blocked by your browser. Please allow popups for this site or sign in with Email & Password.'
+              : (err && err.message ? err.message : 'Google Sign-In failed.');
+            setFbAuthMessage(msg, '');
+          }
+        });
+      }
+
+      const toggleBtn = document.getElementById('btn-fb-toggle-mode');
+      const submitBtn = document.getElementById('btn-fb-email-submit');
+      const promptEl = document.getElementById('fb-mode-prompt');
+      if (toggleBtn && submitBtn && promptEl) {
+        toggleBtn.addEventListener('click', () => {
+          setFbAuthMessage('', '');
+          if (fbAuthMode === 'signin') {
+            fbAuthMode = 'signup';
+            submitBtn.textContent = 'Create Account';
+            promptEl.textContent = 'Already have an account?';
+            toggleBtn.textContent = 'Sign in';
+          } else {
+            fbAuthMode = 'signin';
+            submitBtn.textContent = 'Sign In';
+            promptEl.textContent = 'Need an account?';
+            toggleBtn.textContent = 'Create account';
+          }
+        });
+      }
+
+      const emailAuthHandler = async (e) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!fbAuth) return;
+        setFbAuthMessage('', '');
+        const email = (document.getElementById('fb-email-input').value || '').trim();
+        const password = document.getElementById('fb-password-input').value || '';
+        if (!email || !password) {
+          setFbAuthMessage('Please enter both your email and password.', '');
+          return;
+        }
+        try {
+          if (fbAuthMode === 'signup') {
+            const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+            if (cred.user && !cred.user.emailVerified) {
+              await cred.user.sendEmailVerification();
+              setFbAuthMessage('', 'Account created! Verification email sent — check your inbox.');
+            }
+          } else {
+            await fbAuth.signInWithEmailAndPassword(email, password);
+          }
+        } catch (err) {
+          console.error('Email auth error:', err);
+          setFbAuthMessage(err && err.message ? err.message : 'Sign-in failed.', '');
+        }
+      };
+      if (submitBtn) submitBtn.addEventListener('click', emailAuthHandler);
+      const emailForm = document.getElementById('fb-email-form');
+      if (emailForm) emailForm.addEventListener('submit', emailAuthHandler);
+
+      const forgotBtn = document.getElementById('btn-fb-forgot');
+      if (forgotBtn) {
+        forgotBtn.addEventListener('click', async () => {
+          if (!fbAuth) return;
+          setFbAuthMessage('', '');
+          const email = (document.getElementById('fb-email-input').value || '').trim();
+          if (!email) {
+            setFbAuthMessage('Enter your email above first, then click Forgot password?.', '');
+            return;
+          }
+          try {
+            await fbAuth.sendPasswordResetEmail(email);
+            setFbAuthMessage('', 'Password reset email sent to ' + email + '.');
+          } catch (err) {
+            setFbAuthMessage(err && err.message ? err.message : 'Could not send reset email.', '');
+          }
+        });
+      }
+    }
+
+    function initFirebase() {
+      if (!isFirebaseConfigured()) {
+        document.getElementById('fb-setup-banner').classList.remove('hidden');
+        updateSyncPill('local', 'Local Mode');
+        return;
+      }
+      if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+        updateSyncPill('offline', 'SDK Missing');
+        showToast('Could not load Firebase SDK (check internet connection). Running in Local Mode.', 'error');
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbAuth.onAuthStateChanged(user => {
+          fbUser = user || null;
+          updateSignedInHeaderUI(fbUser);
+          if (!fbUser) {
+            stopFirestoreListeners();
+            document.getElementById('fb-access-denied-overlay').classList.add('hidden');
+            document.getElementById('fb-auth-overlay').classList.remove('hidden');
+            updateSyncPill('local', 'Signed Out');
+          } else {
+            startFirestoreSync(fbUser);
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        updateSyncPill('offline', 'Config Error');
+        showToast('Firebase config error: ' + (err && err.message ? err.message : 'Check FIREBASE_CONFIG'), 'error');
+      }
+    }
+
+    // Track browser online/offline state for the sync pill
+    window.addEventListener('online', () => { if (fbCloudActive) updateSyncPill('live', 'Live Synced'); });
+    window.addEventListener('offline', () => { if (fbCloudActive) updateSyncPill('offline', 'Offline'); });
+
     // ---------- Init ----------
     loadState();
     loadEmailLists();
     wireEvents();
+    wireFirebaseUI();
     render();
+    initFirebase();
   </script>
 </body>
 </html>

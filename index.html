@@ -680,7 +680,8 @@
         <div class="fb-user-bar hidden sm:inline-flex">
           <span id="fb-sync-pill" class="sync-pill" title="Cloud sync status"><span class="sync-dot"></span><span id="fb-sync-text">Local Mode</span></span>
           <span id="fb-user-email-badge" class="hidden text-xs font-medium text-[#5c6560] px-2 py-1 rounded-md bg-white border border-[#e6dfd5]"></span>
-          <button id="btn-fb-signout" type="button" class="hidden btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-medium">Sign Out</button>
+          <button id="btn-fb-signin" type="button" class="btn-primary px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm whitespace-nowrap">Sign In</button>
+          <button id="btn-fb-signout" type="button" class="hidden btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Sign Out</button>
         </div>
         <button id="btn-export" type="button" class="btn-secondary inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap" title="Save / Export directory or Backup & Restore">
           <svg class="w-4 h-4 text-[#5c6560]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -745,6 +746,7 @@
             </p>
             <div class="flex flex-wrap items-center gap-2 mt-2 sm:hidden">
               <span id="fb-sync-pill-mobile" class="sync-pill" style="padding:0.15rem 0.5rem;font-size:0.625rem;"><span class="sync-dot"></span><span id="fb-sync-text-mobile">Local</span></span>
+            <button id="btn-fb-signin-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-[#2c4a3e] hover:bg-[#e9f0ec] transition">Sign In</button>
             <button id="btn-fb-signout-mobile" type="button" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 transition">Sign Out</button>
             <button id="btn-export-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 border border-white/20">
                 Backup &amp; Export
@@ -4351,6 +4353,27 @@
       if (cloudBox) cloudBox.classList.toggle('hidden', !fbCloudActive);
     }
 
+    function showAuthOverlay() {
+      const denied = document.getElementById('fb-access-denied-overlay');
+      if (denied) {
+        denied.classList.add('hidden');
+        denied.style.display = 'none';
+      }
+      const auth = document.getElementById('fb-auth-overlay');
+      if (auth) {
+        auth.classList.remove('hidden');
+        auth.style.display = 'flex';
+      }
+    }
+
+    function hideAuthOverlay() {
+      const auth = document.getElementById('fb-auth-overlay');
+      if (auth) {
+        auth.classList.add('hidden');
+        auth.style.display = 'none';
+      }
+    }
+
     function setFbAuthMessage(errMsg, infoMsg) {
       const errEl = document.getElementById('fb-auth-error');
       const infoEl = document.getElementById('fb-auth-info');
@@ -4518,7 +4541,7 @@
 
     function showAccessDenied(user, reasonText, showResendVerify = false) {
       stopFirestoreListeners();
-      document.getElementById('fb-auth-overlay').classList.add('hidden');
+      hideAuthOverlay();
       const denied = document.getElementById('fb-access-denied-overlay');
       document.getElementById('fb-denied-email').textContent = (user && user.email) ? user.email : 'Unknown account';
       if (reasonText) document.getElementById('fb-denied-reason').textContent = reasonText;
@@ -4531,7 +4554,7 @@
     function startFirestoreSync(user) {
       stopFirestoreListeners();
       if (!fbDb || !user) return;
-      document.getElementById('fb-auth-overlay').classList.add('hidden');
+      hideAuthOverlay();
       document.getElementById('fb-access-denied-overlay').classList.add('hidden');
       updateSyncPill('saving', 'Connecting...');
       startConnectWatchdog('Firestore database', 10000);
@@ -4608,14 +4631,20 @@
 
     function updateSignedInHeaderUI(user) {
       const badge = document.getElementById('fb-user-email-badge');
+      const btnIn = document.getElementById('btn-fb-signin');
+      const btnInMobile = document.getElementById('btn-fb-signin-mobile');
       const btnOut = document.getElementById('btn-fb-signout');
       const btnOutMobile = document.getElementById('btn-fb-signout-mobile');
       if (user) {
         if (badge) { badge.textContent = user.email || 'Signed in'; badge.classList.remove('hidden'); }
+        if (btnIn) btnIn.classList.add('hidden');
+        if (btnInMobile) btnInMobile.classList.add('hidden');
         if (btnOut) btnOut.classList.remove('hidden');
         if (btnOutMobile) btnOutMobile.classList.remove('hidden');
       } else {
         if (badge) { badge.textContent = ''; badge.classList.add('hidden'); }
+        if (btnIn) btnIn.classList.remove('hidden');
+        if (btnInMobile) btnInMobile.classList.remove('hidden');
         if (btnOut) btnOut.classList.add('hidden');
         if (btnOutMobile) btnOutMobile.classList.add('hidden');
       }
@@ -4636,7 +4665,7 @@
         } else if (fbAuth && fbAuth.currentUser) {
           startFirestoreSync(fbAuth.currentUser);
         } else {
-          document.getElementById('fb-auth-overlay').classList.remove('hidden');
+          showAuthOverlay();
         }
       };
       const pillD = document.getElementById('fb-sync-pill');
@@ -4663,6 +4692,15 @@
           showToast(`Synced ${households.length} households and ${emailLists.length} email lists to cloud.`);
         });
       }
+
+      const signInOpenHandler = () => {
+        showAuthOverlay();
+        if (!fbInitialized && isFirebaseConfigured()) initFirebase();
+      };
+      const btnIn = document.getElementById('btn-fb-signin');
+      const btnInM = document.getElementById('btn-fb-signin-mobile');
+      if (btnIn) btnIn.addEventListener('click', signInOpenHandler);
+      if (btnInM) btnInM.addEventListener('click', signInOpenHandler);
 
       const signOutHandler = async () => {
         if (!fbAuth) return;
@@ -4904,7 +4942,7 @@
           if (!fbUser) {
             stopFirestoreListeners();
             document.getElementById('fb-access-denied-overlay').classList.add('hidden');
-            document.getElementById('fb-auth-overlay').classList.remove('hidden');
+            showAuthOverlay();
             updateSyncPill('local', 'Signed Out');
           } else {
             startFirestoreSync(fbUser);

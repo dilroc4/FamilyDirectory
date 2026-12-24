@@ -4664,10 +4664,20 @@
             await fbAuth.signInWithPopup(provider);
           } catch (err) {
             console.error('Google sign-in error:', err);
-            const msg = err && err.code === 'auth/popup-blocked'
-              ? 'Popup was blocked by your browser. Please allow popups for this site or sign in with Email & Password.'
-              : (err && err.message ? err.message : 'Google Sign-In failed.');
-            setFbAuthMessage(msg, '');
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+              try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                setFbAuthMessage('', 'Opening Google Sign-In...');
+                await fbAuth.signInWithRedirect(provider);
+                return;
+              } catch (rErr) {
+                console.error('Google redirect sign-in error:', rErr);
+                setFbAuthMessage(rErr && rErr.message ? rErr.message : 'Google Sign-In redirect failed. Try Email & Password.', '');
+                return;
+              }
+            }
+            setFbAuthMessage(err && err.message ? err.message : 'Google Sign-In failed.', '');
           }
         });
       }
@@ -4741,21 +4751,86 @@
       }
     }
 
-    function initFirebase() {
+    const FIREBASE_SDK_URLS = [
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
+    ];
+
+    function isFirebaseSdkReady() {
+      return typeof firebase !== 'undefined' &&
+        typeof firebase.initializeApp === 'function' &&
+        typeof firebase.auth === 'function' &&
+        typeof firebase.firestore === 'function';
+    }
+
+    function loadScriptOnce(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = false;
+        s.onload = () => resolve(url);
+        s.onerror = () => {
+          s.remove();
+          reject(new Error('Failed to load ' + url));
+        };
+        (document.head || document.documentElement).appendChild(s);
+      });
+    }
+
+    async function ensureFirebaseSdkLoaded() {
+      if (isFirebaseSdkReady()) return;
+      // Wait briefly for deferred <head> scripts to finish executing
+      for (let i = 0; i < 20; i++) {
+        await new Promise(r => setTimeout(r, 100));
+        if (isFirebaseSdkReady()) return;
+      }
+      // Fallback: sequentially load each SDK script with 1 retry
+      for (const url of FIREBASE_SDK_URLS) {
+        if (url.includes('firebase-app-compat') && typeof firebase !== 'undefined' && firebase.initializeApp) continue;
+        if (url.includes('firebase-auth-compat') && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') continue;
+        if (url.includes('firebase-firestore-compat') && typeof firebase !== 'undefined' && typeof firebase.firestore === 'function') continue;
+        try {
+          await loadScriptOnce(url);
+        } catch (firstErr) {
+          console.warn('Retrying Firebase script load:', url);
+          await new Promise(r => setTimeout(r, 400));
+          await loadScriptOnce(url);
+        }
+      }
+      if (!isFirebaseSdkReady()) {
+        throw new Error('Firebase SDK scripts loaded but firebase.auth/firestore not available.');
+      }
+    }
+
+    let fbInitialized = false;
+    async function initFirebase() {
+      if (fbInitialized) return;
       if (!isFirebaseConfigured()) {
         document.getElementById('fb-setup-banner').classList.remove('hidden');
         updateSyncPill('local', 'Local Mode');
         return;
       }
-      if (typeof firebase === 'undefined' || !firebase.initializeApp) {
-        updateSyncPill('offline', 'SDK Missing');
-        showToast('Could not load Firebase SDK (check internet connection). Running in Local Mode.', 'error');
+      updateSyncPill('saving', 'Connecting...');
+      try {
+        await ensureFirebaseSdkLoaded();
+      } catch (sdkErr) {
+        console.error('Firebase SDK load error:', sdkErr);
+        updateSyncPill('offline', 'SDK Error');
+        const detail = sdkErr && sdkErr.message ? sdkErr.message : 'Check internet connection';
+        showToast('Could not load Firebase SDK (' + detail + '). Running in Local Mode.', 'error');
         return;
       }
       try {
+        fbInitialized = true;
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
+        // Complete redirect sign-in on iPad/mobile if returning from Google redirect
+        fbAuth.getRedirectResult().catch(err => {
+          console.error('Redirect sign-in result error:', err);
+          if (err && err.message) setFbAuthMessage(err.message, '');
+        });
         fbAuth.onAuthStateChanged(user => {
           fbUser = user || null;
           updateSignedInHeaderUI(fbUser);
@@ -4769,6 +4844,7 @@
           }
         });
       } catch (err) {
+        fbInitialized = false;
         console.error('Firebase init error:', err);
         updateSyncPill('offline', 'Config Error');
         showToast('Firebase config error: ' + (err && err.message ? err.message : 'Check FIREBASE_CONFIG'), 'error');
@@ -4785,7 +4861,14 @@
     wireEvents();
     wireFirebaseUI();
     render();
-    initFirebase();
+
+    // Defer Firebase init until deferred <head> scripts have finished executing
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => initFirebase());
+    } else {
+      initFirebase();
+    }
+    window.addEventListener('load', () => { if (!fbInitialized) initFirebase(); });
   </script>
 </body>
 </html>

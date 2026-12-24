@@ -755,12 +755,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="fb-user-bar hidden sm:inline-flex">
-          <span id="fb-sync-pill" class="sync-pill" title="Cloud sync status"><span class="sync-dot"></span><span id="fb-sync-text">Local Mode</span></span>
-          <span id="fb-user-email-badge" class="hidden text-xs font-medium text-[#5c6560] px-2 py-1 rounded-md bg-white border border-[#e6dfd5]"></span>
-          <button id="btn-fb-signin" type="button" class="btn-primary px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm whitespace-nowrap">Sign In</button>
-          <button id="btn-fb-signout" type="button" class="hidden btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Sign Out</button>
-        </div>
+
         <button id="btn-export" type="button" class="btn-secondary inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap" title="Save / Export directory or Backup & Restore">
           <svg class="w-4 h-4 text-[#5c6560]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
@@ -786,7 +781,8 @@
 
     <!-- Desktop Primary Navigation Bar -->
     <nav class="hidden md:block border-t border-[#e8e1d7] bg-[#f6f2eb]/90" aria-label="Primary navigation">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center gap-1.5">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 min-w-0">
         <button type="button" data-nav="directory" class="primary-nav-btn active inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           <span>Directory</span>
@@ -803,6 +799,17 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
           <span>Labels</span>
         </button>
+        <button id="btn-fb-access" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#2c4a3e] bg-[#e9f0ec] hover:bg-[#dbe7e0] border border-[#c9dcd2] whitespace-nowrap transition ml-1" style="display:none;" title="Manage approved family emails">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span>Approved Emails</span>
+        </button>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="fb-sync-pill" class="sync-pill" title="Cloud sync status"><span class="sync-dot"></span><span id="fb-sync-text">Local Mode</span></span>
+          <span id="fb-user-email-badge" class="hidden text-[11px] font-medium text-[#5c6560] px-2 py-0.5 rounded-md bg-white border border-[#e6dfd5] truncate" style="max-width:140px;"></span>
+          <button id="btn-fb-signin" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold shadow-sm whitespace-nowrap">Sign In</button>
+          <button id="btn-fb-signout" type="button" class="hidden btn-secondary px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap">Sign Out</button>
+        </div>
       </div>
     </nav>
   </header>
@@ -825,6 +832,7 @@
             <div class="flex flex-wrap items-center gap-2 mt-2 sm:hidden">
               <span id="fb-sync-pill-mobile" class="sync-pill" style="padding:0.15rem 0.5rem;font-size:0.625rem;"><span class="sync-dot"></span><span id="fb-sync-text-mobile">Local</span></span>
             <button id="btn-fb-signin-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-[#2c4a3e] hover:bg-[#e9f0ec] transition">Sign In</button>
+            <button id="btn-fb-access-mobile" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 border border-white/20 transition">Approved Emails</button>
             <button id="btn-fb-signout-mobile" type="button" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 transition">Sign Out</button>
             <button id="btn-export-mobile" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 hover:bg-white/25 border border-white/20">
                 Backup &amp; Export
@@ -1123,6 +1131,60 @@
     </div>
   </div>
 
+  <!-- Admin Approved Emails Modal -->
+  <div id="fb-access-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto modal-backdrop">
+    <div class="bg-white rounded-2xl border border-[#e6dfd5] shadow-2xl w-full max-w-lg max-h-[90vh] max-h-[90dvh] flex flex-col min-h-0 overflow-hidden my-auto">
+      <div class="shrink-0 px-5 py-4 border-b border-[#e6dfd5] flex items-center justify-between bg-[#faf7f2]">
+        <div>
+          <h3 class="font-display text-lg font-bold text-[#1f2622]">Approved Emails</h3>
+          <p class="text-xs text-[#5c6560]">Only verified emails on this list can sign in and edit the family directory.</p>
+        </div>
+        <button id="btn-close-access-modal" type="button" class="p-1.5 rounded-lg text-[#5c6560] hover:text-[#1f2622] hover:bg-[#e6dfd5]/60" aria-label="Close approved emails modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+        <!-- One-tap Approve All Directory Emails -->
+        <div class="rounded-xl border border-[#c9dcd2] bg-[#eef4f0] p-3.5 space-y-2.5">
+          <div>
+            <div class="text-xs font-bold text-[#1f2622]">One-Tap Directory Sync</div>
+            <p id="fb-dir-emails-preview" class="text-xs text-[#3f4742] mt-0.5">Calculating directory emails...</p>
+          </div>
+          <button id="btn-approve-all-dir-emails" type="button" class="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm">Approve All Directory Emails</button>
+        </div>
+
+        <!-- Bulk Paste Box -->
+        <div class="rounded-xl border border-[#e6dfd5] bg-[#faf7f2] p-3.5 space-y-2">
+          <label for="fb-bulk-emails-input" class="block text-xs font-bold text-[#1f2622]">Add Emails (Bulk Paste)</label>
+          <textarea id="fb-bulk-emails-input" rows="3" placeholder="Paste comma, semicolon, or newline-separated emails&#10;e.g. alice@example.com, bob@example.com" class="w-full px-3 py-2 rounded-lg border border-[#dfd7cb] bg-white text-xs resize-y"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-[#6a736e]">Automatically lowercased, trimmed &amp; deduplicated.</span>
+            <button id="btn-add-bulk-allowed-emails" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">Add Emails</button>
+          </div>
+        </div>
+
+        <div id="fb-access-status-note" class="hidden rounded-lg px-3 py-2 text-xs font-medium"></div>
+
+        <!-- Current Approved List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#1f2622]">Currently Approved</span>
+            <span id="fb-allowed-count" class="text-[11px] font-medium text-[#5c6560]">0 emails</span>
+          </div>
+          <input id="fb-allowed-search" type="text" placeholder="Filter approved emails..." class="w-full px-3 py-1.5 rounded-lg border border-[#dfd7cb] bg-white text-xs" />
+          <div id="fb-allowed-list" class="max-h-64 overflow-y-auto rounded-lg border border-[#e6dfd5] bg-white divide-y divide-[#f2ede6]">
+            <div class="p-3 text-xs text-[#7c8580] text-center">Loading approved emails...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 sticky bottom-0 px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] flex items-center justify-end gap-2">
+        <button id="btn-done-access-modal" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Export Directory Modal -->
   <div id="export-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto modal-backdrop">
     <div class="bg-white rounded-2xl border border-[#e6dfd5] shadow-2xl w-full max-w-md max-h-[90vh] max-h-[90dvh] flex flex-col min-h-0 overflow-hidden my-auto">
@@ -1191,6 +1253,15 @@
             </label>
           </div>
           <div id="restore-status-note" class="hidden rounded-lg bg-[#e9f0ec] border border-[#c9dcd2] px-3 py-2 text-xs text-[#21382f] leading-relaxed"></div>
+          <div id="fb-export-access-card" class="hidden rounded-lg bg-[#faf7f2] border border-[#e6dfd5] px-3 py-2.5 space-y-2" style="display:none;">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-[#1f2622]">Approved Emails (Admin)</div>
+                <p class="text-[11px] text-[#5c6560]">Approve all directory emails in one tap or add/remove family members.</p>
+              </div>
+              <button id="btn-fb-access-export" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 whitespace-nowrap">Manage</button>
+            </div>
+          </div>
           <div id="fb-cloud-export-box" class="hidden rounded-lg bg-[#eef4f0] border border-[#c9dcd2] px-3 py-2.5 space-y-2">
             <p class="text-[11px] text-[#21382f] leading-relaxed"><strong>Cloud Sync Active:</strong> Restoring a <code>.json</code> or <code>.csv</code> backup uploads all households, ID-preserving parent–child links, and email lists to Firestore in batches.</p>
             <button id="btn-fb-push-cloud" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Push Current Data to Cloud</button>
@@ -1303,6 +1374,9 @@
     let fbDb = null;
     let fbUser = null;
     let fbCloudActive = false;
+    let fbIsAdmin = false;
+    let fbAllowedEmails = [];
+    let fbAllowedSearchQuery = '';
     let fbAuthMode = 'signin'; // 'signin' | 'signup'
     let fbUnsubHouseholds = null;
     let fbUnsubEmailLists = null;
@@ -4424,6 +4498,8 @@
             closeListNameModal();
           } else if (!document.getElementById('export-modal').classList.contains('hidden')) {
             closeExportModal();
+          } else if (!document.getElementById('fb-access-modal').classList.contains('hidden')) {
+            closeAccessModal();
           } else if (!document.getElementById('household-modal').classList.contains('hidden')) {
             closeHouseholdModal();
           }
@@ -4510,6 +4586,7 @@
       if (fbUnsubHouseholds) { fbUnsubHouseholds(); fbUnsubHouseholds = null; }
       if (fbUnsubEmailLists) { fbUnsubEmailLists(); fbUnsubEmailLists = null; }
       fbCloudActive = false;
+      setAdminUiVisible(false);
     }
 
     function serializeHouseholdForCloud(h) {
@@ -4663,8 +4740,10 @@
       fbUnsubHouseholds = fbDb.collection('households').onSnapshot(
         snapshot => {
           clearConnectTimer();
+          const wasActive = fbCloudActive;
           fbCloudActive = true;
           updateSyncPill('live', 'Live Synced');
+          if (!wasActive || !fbIsAdmin) checkIfCurrentUserIsAdmin(user);
           if (fbLocalWriteInFlight) return;
           const next = [];
           const nextMap = new Map();
@@ -4750,6 +4829,214 @@
       }
     }
 
+    // ---------- Admin Approved Emails Manager ----------
+    function isValidEmailAddress(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function setAdminUiVisible(isAdmin) {
+      fbIsAdmin = Boolean(isAdmin);
+      const btnD = document.getElementById('btn-fb-access');
+      const btnM = document.getElementById('btn-fb-access-mobile');
+      const exportCard = document.getElementById('fb-export-access-card');
+      if (btnD) {
+        btnD.classList.toggle('hidden', !fbIsAdmin);
+        btnD.style.display = fbIsAdmin ? 'inline-flex' : 'none';
+      }
+      if (btnM) {
+        btnM.classList.toggle('hidden', !fbIsAdmin);
+        btnM.style.display = fbIsAdmin ? 'inline-flex' : 'none';
+      }
+      if (exportCard) {
+        exportCard.classList.toggle('hidden', !fbIsAdmin);
+        exportCard.style.display = fbIsAdmin ? 'block' : 'none';
+      }
+    }
+
+    async function checkIfCurrentUserIsAdmin(user) {
+      if (!fbDb || !user || !user.email) {
+        setAdminUiVisible(false);
+        return false;
+      }
+      try {
+        const emailLower = String(user.email).trim().toLowerCase();
+        const docSnap = await fbDb.collection('admins').doc(emailLower).get();
+        const ok = Boolean(docSnap && docSnap.exists);
+        setAdminUiVisible(ok);
+        return ok;
+      } catch (err) {
+        console.warn('Admin check skipped:', err);
+        setAdminUiVisible(false);
+        return false;
+      }
+    }
+
+    function getAllDirectoryEmailsLower() {
+      const seen = new Set();
+      for (const h of households) {
+        for (const em of (h.emails || [])) {
+          const clean = String(em || '').trim().toLowerCase();
+          if (clean && isValidEmailAddress(clean)) seen.add(clean);
+        }
+      }
+      return Array.from(seen).sort();
+    }
+
+    function setAccessStatusNote(msg, isError = false) {
+      const el = document.getElementById('fb-access-status-note');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = msg;
+      el.className = isError
+        ? 'rounded-lg px-3 py-2 text-xs font-medium bg-rose-50 border border-rose-200 text-rose-800'
+        : 'rounded-lg px-3 py-2 text-xs font-medium bg-[#e9f0ec] border border-[#c9dcd2] text-[#21382f]';
+    }
+
+    function updateDirectoryEmailsPreview() {
+      const el = document.getElementById('fb-dir-emails-preview');
+      const btn = document.getElementById('btn-approve-all-dir-emails');
+      if (!el) return;
+      const allDir = getAllDirectoryEmailsLower();
+      const existing = new Set(fbAllowedEmails.map(item => item.email));
+      const newOnes = allDir.filter(e => !existing.has(e));
+      el.textContent = allDir.length === 0
+        ? 'No valid email addresses found in the directory yet.'
+        : `${allDir.length} directory ${allDir.length === 1 ? 'email' : 'emails'} found (${newOnes.length} new to approve).`;
+      if (btn) {
+        btn.disabled = newOnes.length === 0;
+        btn.textContent = newOnes.length > 0
+          ? `Approve All Directory Emails (${newOnes.length} new)`
+          : 'All Directory Emails Approved';
+      }
+    }
+
+    function renderAllowedEmailsList() {
+      const listEl = document.getElementById('fb-allowed-list');
+      const countEl = document.getElementById('fb-allowed-count');
+      if (!listEl) return;
+      const q = fbAllowedSearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? fbAllowedEmails.filter(item => item.email.includes(q))
+        : fbAllowedEmails;
+
+      if (countEl) {
+        countEl.textContent = q
+          ? `${filtered.length} of ${fbAllowedEmails.length} emails`
+          : `${fbAllowedEmails.length} ${fbAllowedEmails.length === 1 ? 'email' : 'emails'}`;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-xs text-[#7c8580] text-center">${q ? 'No matching approved emails.' : 'No emails in allowedEmails yet.'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#faf7f2]">
+          <div class="min-w-0">
+            <div class="font-medium text-[#1f2622] truncate">${escapeHtml(item.email)}</div>
+            ${item.addedBy ? `<div class="text-[10px] text-[#7c8580] truncate">Added by ${escapeHtml(item.addedBy)}</div>` : ''}
+          </div>
+          <button type="button" data-remove-allowed="${escapeHtml(item.email)}" class="px-2 py-1 rounded-md text-[11px] font-medium text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 shrink-0 transition">Remove</button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-remove-allowed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const em = btn.dataset.removeAllowed;
+          if (!em) return;
+          openConfirmModal(
+            'Remove Approved Email',
+            `Revoke directory access for ${em}? They will no longer be able to view or edit the shared directory unless they are listed in /admins.`,
+            'Remove',
+            () => removeAllowedEmail(em)
+          );
+        });
+      });
+    }
+
+    async function loadAllowedEmailsFromCloud() {
+      const listEl = document.getElementById('fb-allowed-list');
+      if (!fbDb || !fbIsAdmin) return;
+      if (listEl) listEl.innerHTML = '<div class="p-3 text-xs text-[#7c8580] text-center">Loading approved emails...</div>';
+      try {
+        const snap = await fbDb.collection('allowedEmails').get();
+        const items = [];
+        snap.forEach(doc => {
+          const data = doc.data() || {};
+          items.push({
+            email: String(doc.id).trim().toLowerCase(),
+            role: data.role || 'member',
+            addedAt: data.addedAt || '',
+            addedBy: data.addedBy || ''
+          });
+        });
+        items.sort((a, b) => a.email.localeCompare(b.email));
+        fbAllowedEmails = items;
+        updateDirectoryEmailsPreview();
+        renderAllowedEmailsList();
+      } catch (err) {
+        console.error('Failed to load allowedEmails:', err);
+        const code = err && err.code ? err.code : 'error';
+        setAccessStatusNote(`Could not load approved emails (${code}): ${err && err.message ? err.message : 'Check admin rules.'}`, true);
+        if (listEl) listEl.innerHTML = '<div class="p-3 text-xs text-rose-700 text-center">Unable to load list.</div>';
+      }
+    }
+
+    async function batchAddAllowedEmails(emailsToAdd) {
+      if (!fbDb || !fbUser) return 0;
+      const adminEmail = String(fbUser.email || '').trim().toLowerCase();
+      const nowIso = new Date().toISOString();
+      const existing = new Set(fbAllowedEmails.map(i => i.email));
+      const fresh = Array.from(new Set(emailsToAdd.map(e => String(e).trim().toLowerCase()).filter(e => isValidEmailAddress(e) && !existing.has(e))));
+      if (fresh.length === 0) return 0;
+      const ops = fresh.map(email => ({
+        type: 'set',
+        ref: fbDb.collection('allowedEmails').doc(email),
+        data: { role: 'member', addedAt: nowIso, addedBy: adminEmail }
+      }));
+      await commitOpsInBatches(ops);
+      await loadAllowedEmailsFromCloud();
+      return fresh.length;
+    }
+
+    async function removeAllowedEmail(email) {
+      if (!fbDb || !email) return;
+      try {
+        await fbDb.collection('allowedEmails').doc(email).delete();
+        showToast(`Removed ${email} from approved list.`);
+        setAccessStatusNote(`Removed ${email}.`, false);
+        await loadAllowedEmailsFromCloud();
+      } catch (err) {
+        console.error('Failed to remove allowedEmail:', err);
+        const code = err && err.code ? err.code : 'error';
+        const msg = `Could not remove ${email} (${code}).`;
+        setAccessStatusNote(msg, true);
+        showToast(msg, 'error');
+      }
+    }
+
+    async function openAccessModal() {
+      if (!fbIsAdmin) {
+        showToast('Only directory admins can manage approved emails.', 'error');
+        return;
+      }
+      setAccessStatusNote('');
+      fbAllowedSearchQuery = '';
+      const searchEl = document.getElementById('fb-allowed-search');
+      if (searchEl) searchEl.value = '';
+      document.getElementById('fb-access-modal').classList.remove('hidden');
+      updateDirectoryEmailsPreview();
+      await loadAllowedEmailsFromCloud();
+    }
+
+    function closeAccessModal() {
+      document.getElementById('fb-access-modal').classList.add('hidden');
+    }
+
     function wireFirebaseUI() {
       const retryConnection = () => {
         if (!isFirebaseConfigured()) {
@@ -4772,6 +5059,95 @@
       const pillM = document.getElementById('fb-sync-pill-mobile');
       if (pillD) pillD.addEventListener('click', retryConnection);
       if (pillM) pillM.addEventListener('click', retryConnection);
+
+      const btnAccessD = document.getElementById('btn-fb-access');
+      const btnAccessM = document.getElementById('btn-fb-access-mobile');
+      if (btnAccessD) btnAccessD.addEventListener('click', openAccessModal);
+      if (btnAccessM) btnAccessM.addEventListener('click', openAccessModal);
+      const btnAccessExport = document.getElementById('btn-fb-access-export');
+      if (btnAccessExport) btnAccessExport.addEventListener('click', () => { closeExportModal(); openAccessModal(); });
+      const btnCloseAccess = document.getElementById('btn-close-access-modal');
+      const btnDoneAccess = document.getElementById('btn-done-access-modal');
+      if (btnCloseAccess) btnCloseAccess.addEventListener('click', closeAccessModal);
+      if (btnDoneAccess) btnDoneAccess.addEventListener('click', closeAccessModal);
+      const accessModalEl = document.getElementById('fb-access-modal');
+      if (accessModalEl) accessModalEl.addEventListener('click', e => { if (e.target.id === 'fb-access-modal') closeAccessModal(); });
+      const accessSearchEl = document.getElementById('fb-allowed-search');
+      if (accessSearchEl) accessSearchEl.addEventListener('input', e => {
+        fbAllowedSearchQuery = e.target.value;
+        renderAllowedEmailsList();
+      });
+
+      const btnApproveAll = document.getElementById('btn-approve-all-dir-emails');
+      if (btnApproveAll) {
+        btnApproveAll.addEventListener('click', () => {
+          const allDir = getAllDirectoryEmailsLower();
+          const existing = new Set(fbAllowedEmails.map(i => i.email));
+          const newOnes = allDir.filter(e => !existing.has(e));
+          if (newOnes.length === 0) {
+            showToast('All directory emails are already approved.');
+            return;
+          }
+          openConfirmModal(
+            'Approve All Directory Emails',
+            `Add ${newOnes.length} new email ${newOnes.length === 1 ? 'address' : 'addresses'} from the directory to allowedEmails?`,
+            `Add ${newOnes.length} Emails`,
+            async () => {
+              try {
+                const count = await batchAddAllowedEmails(newOnes);
+                const msg = `Added ${count} new approved ${count === 1 ? 'email' : 'emails'}.`;
+                setAccessStatusNote(msg, false);
+                showToast(msg);
+              } catch (err) {
+                console.error('Approve all error:', err);
+                const code = err && err.code ? err.code : 'error';
+                const msg = `Failed to approve emails (${code}): ${err && err.message ? err.message : 'Check Firestore rules.'}`;
+                setAccessStatusNote(msg, true);
+                showToast(msg, 'error');
+              }
+            }
+          );
+        });
+      }
+
+      const btnAddBulk = document.getElementById('btn-add-bulk-allowed-emails');
+      if (btnAddBulk) {
+        btnAddBulk.addEventListener('click', async () => {
+          const ta = document.getElementById('fb-bulk-emails-input');
+          const raw = ta ? ta.value : '';
+          const tokens = raw.split(/[,;\s\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+          if (tokens.length === 0) {
+            setAccessStatusNote('Paste at least one email address first.', true);
+            return;
+          }
+          const valid = [];
+          const invalid = [];
+          for (const t of tokens) {
+            if (isValidEmailAddress(t)) valid.push(t);
+            else invalid.push(t);
+          }
+          if (valid.length === 0) {
+            setAccessStatusNote(`No valid email addresses found (skipped: ${invalid.slice(0, 3).join(', ')}).`, true);
+            return;
+          }
+          try {
+            const added = await batchAddAllowedEmails(valid);
+            if (ta) ta.value = '';
+            const extra = invalid.length > 0 ? ` Skipped ${invalid.length} invalid entry.` : '';
+            const msg = added > 0
+              ? `Added ${added} new approved ${added === 1 ? 'email' : 'emails'}.${extra}`
+              : `All valid pasted emails were already approved.${extra}`;
+            setAccessStatusNote(msg, false);
+            showToast(msg);
+          } catch (err) {
+            console.error('Bulk add error:', err);
+            const code = err && err.code ? err.code : 'error';
+            const msg = `Failed to add emails (${code}): ${err && err.message ? err.message : 'Check Firestore rules.'}`;
+            setAccessStatusNote(msg, true);
+            showToast(msg, 'error');
+          }
+        });
+      }
 
       const dismissBtn = document.getElementById('btn-dismiss-fb-banner');
       if (dismissBtn) {

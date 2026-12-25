@@ -652,6 +652,14 @@
     .fb-info { background: #e9f0ec; border: 1px solid #c9dcd2; color: #21382f; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 500; }
     .fb-link-btn { background: none; border: none; color: #2c4a3e; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; }
     .fb-user-bar { align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .nav-shell { display: flex; flex-direction: column; gap: 8px; height: auto; align-items: stretch; }
+    .nav-tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; height: auto; }
+    .nav-tabs-row > button { white-space: nowrap; flex-shrink: 0; }
+    .nav-auth-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; height: auto; border-top: 1px solid #ece5da; padding-top: 8px; white-space: nowrap; }
+    @media (min-width: 1100px) {
+      .nav-shell { flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; }
+      .nav-auth-row { border-top: none; padding-top: 0; flex-shrink: 0; }
+    }
 
   </style>
 </head>
@@ -780,9 +788,9 @@
     </div>
 
     <!-- Desktop Primary Navigation Bar -->
-    <nav class="hidden md:block border-t border-[#e8e1d7] bg-[#f6f2eb]/90" aria-label="Primary navigation">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1 min-w-0">
+    <nav data-app-build="2026-12-24-nav2" class="hidden md:block border-t border-[#e8e1d7] bg-[#f6f2eb]/90" aria-label="Primary navigation">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 nav-shell">
+        <div class="nav-tabs-row">
         <button type="button" data-nav="directory" class="primary-nav-btn active inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           <span>Directory</span>
@@ -804,9 +812,9 @@
           <span>Approved Emails</span>
         </button>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="nav-auth-row">
           <span id="fb-sync-pill" class="sync-pill" title="Cloud sync status"><span class="sync-dot"></span><span id="fb-sync-text">Local Mode</span></span>
-          <span id="fb-user-email-badge" class="hidden text-[11px] font-medium text-[#5c6560] px-2 py-0.5 rounded-md bg-white border border-[#e6dfd5] truncate" style="max-width:140px;"></span>
+          <span id="fb-user-email-badge" class="hidden text-[11px] font-medium text-[#5c6560] px-2 py-0.5 rounded-md bg-white border border-[#e6dfd5] truncate" style="max-width:220px;"></span>
           <button id="btn-fb-signin" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold shadow-sm whitespace-nowrap">Sign In</button>
           <button id="btn-fb-signout" type="button" class="hidden btn-secondary px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap">Sign Out</button>
         </div>

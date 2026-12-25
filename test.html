@@ -679,7 +679,12 @@
       body.printing-directory #print-dir-sheet,
       body.printing-report #print-report-sheet {
         display: block !important;
+        position: static !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: auto !important;
         padding: 0.35in 0.4in;
+        background: #ffffff !important;
         color: #111827;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
       }
@@ -1409,6 +1414,108 @@
 
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Clean Printable Directory Modal -->
+  <div id="print-dir-modal" style="display: none;" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto modal-backdrop">
+    <div class="bg-white rounded-2xl border border-[#e6dfd5] shadow-2xl w-full max-w-4xl max-h-[90vh] max-h-[90dvh] flex flex-col min-h-0 overflow-hidden my-auto">
+      <div class="shrink-0 sticky top-0 z-10 px-4 sm:px-5 py-3.5 border-b border-[#e6dfd5] flex items-center justify-between gap-2 bg-[#faf7f2]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btn-back-print-dir" type="button" class="btn-secondary shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">&larr; Back</button>
+          <div class="min-w-0">
+            <h3 class="font-display text-base sm:text-lg font-bold text-[#1f2622] leading-tight">Print Directory</h3>
+            <p class="text-[11px] sm:text-xs text-[#5c6560] truncate">Compact 2-column US Letter directory — print or Save as PDF.</p>
+          </div>
+        </div>
+        <button id="btn-close-print-dir" type="button" class="shrink-0 p-1.5 rounded-lg text-[#5c6560] hover:text-[#1f2622] hover:bg-[#e6dfd5]/60" aria-label="Close print preview">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="shrink-0 px-4 sm:px-5 py-3 border-b border-[#efeae2] bg-white flex flex-wrap items-center gap-3 text-xs">
+        <div class="flex items-center gap-1.5">
+          <label for="pdir-sort" class="font-semibold text-[#3f4742]">Sort:</label>
+          <select id="pdir-sort" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7cb] bg-[#faf7f2] text-xs font-medium">
+            <option value="directory">Directory Order</option>
+            <option value="state">By State</option>
+            <option value="az">A–Z (Last Name)</option>
+          </select>
+        </div>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#3f4742] font-medium">
+          <input id="pdir-include-links" type="checkbox" checked class="accent-[#2c4a3e]" />
+          <span>Parents / Children</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#3f4742] font-medium">
+          <input id="pdir-include-notes" type="checkbox" class="accent-[#2c4a3e]" />
+          <span>Include Notes</span>
+        </label>
+        <span id="pdir-count" class="ml-auto text-[11px] font-medium text-[#5c6560]">0 households</span>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 bg-[#f5f1eb]">
+        <div id="pdir-preview-content" class="bg-white border border-[#e6dfd5] rounded-xl p-4 sm:p-6 shadow-sm"></div>
+      </div>
+
+      <div class="shrink-0 sticky bottom-0 px-4 sm:px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-cancel-print-dir" type="button" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">Close / Back to Directory</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-download-print-dir-html" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold">Download Printable HTML</button>
+          <button id="btn-run-print-dir" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 30-Day Activity Report Modal -->
+  <div id="activity-report-modal" style="display: none;" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto modal-backdrop">
+    <div class="bg-white rounded-2xl border border-[#e6dfd5] shadow-2xl w-full max-w-3xl max-h-[90vh] max-h-[90dvh] flex flex-col min-h-0 overflow-hidden my-auto">
+      <div class="shrink-0 sticky top-0 z-10 px-4 sm:px-5 py-3.5 border-b border-[#e6dfd5] flex items-center justify-between gap-2 bg-[#faf7f2]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btn-back-report" type="button" class="btn-secondary shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">&larr; Back</button>
+          <div class="min-w-0">
+            <h3 class="font-display text-base sm:text-lg font-bold text-[#1f2622] leading-tight">Activity Report</h3>
+            <p class="text-[11px] sm:text-xs text-[#5c6560] truncate">Track newly added and recently updated household cards.</p>
+          </div>
+        </div>
+        <button id="btn-close-report" type="button" class="shrink-0 p-1.5 rounded-lg text-[#5c6560] hover:text-[#1f2622] hover:bg-[#e6dfd5]/60" aria-label="Close activity report">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="shrink-0 px-4 sm:px-5 py-3 border-b border-[#efeae2] bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <label for="report-range" class="font-semibold text-[#3f4742]">Window:</label>
+          <select id="report-range" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7cb] bg-[#faf7f2] text-xs font-medium">
+            <option value="30">Last 30 Days</option>
+            <option value="60">Last 60 Days</option>
+            <option value="all">All Dated</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-report-reminder-email" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">Send 60-Day Reminder Email</button>
+          <button id="btn-report-export-csv" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">Export Report (.csv)</button>
+          <button id="btn-report-print" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Print Report</button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="rounded-lg bg-[#faf7f2] border border-[#e6dfd5] px-3 py-2 text-xs text-[#5c6560]">
+          Tracking starts as households are added or edited from here on. Older entries without dates stay safely in your directory and appear once edited.
+        </div>
+        <div id="report-summary-stats" class="grid grid-cols-3 gap-2.5 text-center"></div>
+        <div id="report-new-section" class="space-y-2"></div>
+        <div id="report-updated-section" class="space-y-2"></div>
+      </div>
+
+      <div class="shrink-0 sticky bottom-0 px-4 sm:px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-report-preview-banner" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs font-medium">Preview 60-Day Banner</button>
+        <button id="btn-done-report" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Close / Back to Directory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Print Targets (hidden on screen, shown only during respective print actions) -->
+  <div id="print-dir-sheet"></div>
+  <div id="print-report-sheet"></div>
 
   <script>
     // Global runtime error banner (ensures nothing fails silently on mobile/iPad)
@@ -5136,13 +5243,15 @@
       fbAllowedSearchQuery = '';
       const searchEl = document.getElementById('fb-allowed-search');
       if (searchEl) searchEl.value = '';
-      document.getElementById('fb-access-modal').classList.remove('hidden');
+      const am = document.getElementById('fb-access-modal');
+      if (am) { am.classList.remove('hidden'); am.style.display = 'flex'; }
       updateDirectoryEmailsPreview();
       await loadAllowedEmailsFromCloud();
     }
 
     function closeAccessModal() {
-      document.getElementById('fb-access-modal').classList.add('hidden');
+      const am = document.getElementById('fb-access-modal');
+      if (am) { am.classList.add('hidden'); am.style.display = 'none'; }
     }
 
     function wireFirebaseUI() {
@@ -5623,23 +5732,75 @@
       `;
     }
 
+    function buildStandalonePrintableHtml(title, bodyHtml) {
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    @page { size: letter portrait; margin: 0.4in; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; background: #f5f1eb; color: #111827; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; }
+    .print-toolbar { max-width: 8.5in; margin: 0 auto 16px; display: flex; justify-content: flex-end; gap: 8px; }
+    .print-toolbar button { padding: 8px 14px; border-radius: 8px; border: 1px solid #2c4a3e; background: #2c4a3e; color: #fff; font-weight: 600; cursor: pointer; }
+    .print-page { max-width: 8.5in; margin: 0 auto; background: #fff; padding: 0.35in; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .pdir-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pdir-card { border: 1px solid #d8cfc2; border-radius: 8px; padding: 8px 10px; background: #fff; break-inside: avoid; page-break-inside: avoid; font-size: 11px; line-height: 1.35; }
+    .pdir-state-hdr { font-size: 12px; font-weight: 700; color: #2c4a3e; border-bottom: 1.5px solid #2c4a3e; padding-bottom: 2px; margin: 12px 0 6px; break-after: avoid; page-break-after: avoid; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .print-toolbar { display: none !important; }
+      .print-page { max-width: none; padding: 0; box-shadow: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar"><button type="button" onclick="window.print()">Print / Save PDF</button></div>
+  <div class="print-page">${bodyHtml}</div>
+</body>
+</html>`;
+    }
+
     function openPrintDirectoryModal() {
       const m = document.getElementById('print-dir-modal');
       if (!m) return;
       const preview = document.getElementById('pdir-preview-content');
       if (preview) preview.innerHTML = buildPrintableDirectoryHtml();
       m.classList.remove('hidden');
+      m.style.display = 'flex';
     }
 
     function closePrintDirectoryModal() {
       const m = document.getElementById('print-dir-modal');
-      if (m) m.classList.add('hidden');
+      if (m) {
+        m.classList.add('hidden');
+        m.style.display = 'none';
+      }
+    }
+
+    function downloadPrintableDirectoryHtml() {
+      const bodyHtml = buildPrintableDirectoryHtml();
+      const docHtml = buildStandalonePrintableHtml('Family Directory — Printable View', bodyHtml);
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'family-directory-printable.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 3000);
+      showToast('Downloaded printable HTML — open it to print or Save as PDF.');
     }
 
     function printDirectoryNow() {
       const htmlContent = buildPrintableDirectoryHtml();
       const sheet = document.getElementById('print-dir-sheet');
-      if (!sheet) return;
+      if (!sheet) {
+        showToast('Print sheet unavailable — use Download Printable HTML.', 'error');
+        return;
+      }
       sheet.innerHTML = htmlContent;
       document.body.classList.remove('printing-report');
       document.body.classList.add('printing-directory');
@@ -5648,7 +5809,11 @@
         window.removeEventListener('afterprint', cleanup);
       };
       window.addEventListener('afterprint', cleanup);
-      window.print();
+      try {
+        window.print();
+      } catch (err) {
+        showToast('Browser blocked printing — tap Download Printable HTML instead.', 'error');
+      }
       setTimeout(cleanup, 1500);
     }
 
@@ -5752,11 +5917,15 @@
       if (!m) return;
       renderActivityReportModal();
       m.classList.remove('hidden');
+      m.style.display = 'flex';
     }
 
     function closeActivityReportModal() {
       const m = document.getElementById('activity-report-modal');
-      if (m) m.classList.add('hidden');
+      if (m) {
+        m.classList.add('hidden');
+        m.style.display = 'none';
+      }
     }
 
     function exportActivityReportCsv() {
@@ -5896,8 +6065,10 @@
       const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
       bind('btn-open-print-dir', () => { closeExportModal(); openPrintDirectoryModal(); });
       bind('btn-open-print-dir-quick', openPrintDirectoryModal);
+      bind('btn-back-print-dir', closePrintDirectoryModal);
       bind('btn-close-print-dir', closePrintDirectoryModal);
       bind('btn-cancel-print-dir', closePrintDirectoryModal);
+      bind('btn-download-print-dir-html', downloadPrintableDirectoryHtml);
       bind('btn-run-print-dir', printDirectoryNow);
 
       ['pdir-sort', 'pdir-include-links', 'pdir-include-notes'].forEach(id => {
@@ -5913,6 +6084,7 @@
 
       bind('btn-open-activity-report', () => { closeExportModal(); openActivityReportModal(); });
       bind('btn-open-report-quick', openActivityReportModal);
+      bind('btn-back-report', closeActivityReportModal);
       bind('btn-close-report', closeActivityReportModal);
       bind('btn-done-report', closeActivityReportModal);
       bind('btn-report-export-csv', exportActivityReportCsv);
@@ -5979,99 +6151,6 @@
     }
     window.addEventListener('load', () => { if (!fbInitialized) initFirebase(); });
   </script>
-
-  <!-- Clean Printable Directory Modal -->
-  <div id="print-dir-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto modal-backdrop">
-    <div class="bg-white rounded-2xl border border-[#e6dfd5] shadow-2xl w-full max-w-4xl max-h-[90vh] max-h-[90dvh] flex flex-col min-h-0 overflow-hidden my-auto">
-      <div class="shrink-0 px-5 py-4 border-b border-[#e6dfd5] flex items-center justify-between bg-[#faf7f2]">
-        <div>
-          <h3 class="font-display text-lg font-bold text-[#1f2622]">Print Directory</h3>
-          <p class="text-xs text-[#5c6560]">Preview a compact 2-column US Letter directory, then print or Save as PDF.</p>
-        </div>
-        <button id="btn-close-print-dir" type="button" class="p-1.5 rounded-lg text-[#5c6560] hover:text-[#1f2622] hover:bg-[#e6dfd5]/60" aria-label="Close print preview">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <div class="shrink-0 px-5 py-3 border-b border-[#efeae2] bg-white flex flex-wrap items-center gap-3 text-xs">
-        <div class="flex items-center gap-1.5">
-          <label for="pdir-sort" class="font-semibold text-[#3f4742]">Sort:</label>
-          <select id="pdir-sort" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7cb] bg-[#faf7f2] text-xs font-medium">
-            <option value="directory">Directory Order</option>
-            <option value="state">By State</option>
-            <option value="az">A–Z (Last Name)</option>
-          </select>
-        </div>
-        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#3f4742] font-medium">
-          <input id="pdir-include-links" type="checkbox" checked class="accent-[#2c4a3e]" />
-          <span>Parents / Children</span>
-        </label>
-        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#3f4742] font-medium">
-          <input id="pdir-include-notes" type="checkbox" class="accent-[#2c4a3e]" />
-          <span>Include Notes</span>
-        </label>
-        <span id="pdir-count" class="ml-auto text-[11px] font-medium text-[#5c6560]">0 households</span>
-      </div>
-
-      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 bg-[#f5f1eb]">
-        <div id="pdir-preview-content" class="bg-white border border-[#e6dfd5] rounded-xl p-4 sm:p-6 shadow-sm"></div>
-      </div>
-
-      <div class="shrink-0 sticky bottom-0 px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] flex items-center justify-end gap-2">
-        <button id="btn-cancel-print-dir" type="button" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">Close</button>
-        <button id="btn-run-print-dir" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">Print / Save PDF</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 30-Day Activity Report Modal -->
-  <div id="activity-report-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto modal-backdrop">
-    <div class="bg-white rounded-2xl border border-[#e6dfd5] shadow-2xl w-full max-w-3xl max-h-[90vh] max-h-[90dvh] flex flex-col min-h-0 overflow-hidden my-auto">
-      <div class="shrink-0 px-5 py-4 border-b border-[#e6dfd5] flex items-center justify-between bg-[#faf7f2]">
-        <div>
-          <h3 class="font-display text-lg font-bold text-[#1f2622]">Activity Report</h3>
-          <p class="text-xs text-[#5c6560]">Track newly added and recently updated household cards.</p>
-        </div>
-        <button id="btn-close-report" type="button" class="p-1.5 rounded-lg text-[#5c6560] hover:text-[#1f2622] hover:bg-[#e6dfd5]/60" aria-label="Close activity report">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <div class="shrink-0 px-5 py-3 border-b border-[#efeae2] bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-1.5">
-          <label for="report-range" class="font-semibold text-[#3f4742]">Window:</label>
-          <select id="report-range" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7cb] bg-[#faf7f2] text-xs font-medium">
-            <option value="30">Last 30 Days</option>
-            <option value="60">Last 60 Days</option>
-            <option value="all">All Dated</option>
-          </select>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="btn-report-reminder-email" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">Send 60-Day Reminder Email</button>
-          <button id="btn-report-export-csv" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">Export Report (.csv)</button>
-          <button id="btn-report-print" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Print Report</button>
-        </div>
-      </div>
-
-      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
-        <div class="rounded-lg bg-[#faf7f2] border border-[#e6dfd5] px-3 py-2 text-xs text-[#5c6560]">
-          Tracking starts as households are added or edited from here on. Older entries without dates stay safely in your directory and appear once edited.
-        </div>
-        <div id="report-summary-stats" class="grid grid-cols-3 gap-2.5 text-center"></div>
-        <div id="report-new-section" class="space-y-2"></div>
-        <div id="report-updated-section" class="space-y-2"></div>
-      </div>
-
-      <div class="shrink-0 sticky bottom-0 px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] flex items-center justify-between gap-2">
-        <button id="btn-report-preview-banner" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs font-medium">Preview 60-Day Banner</button>
-        <button id="btn-done-report" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Done</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Dedicated Print Targets (hidden on screen, shown only during respective print actions) -->
-  <div id="print-dir-sheet"></div>
-  <div id="print-report-sheet"></div>
 
 </body>
 </html>

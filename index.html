@@ -1502,6 +1502,10 @@
         <span id="pdir-count" class="ml-auto text-[11px] font-medium text-[#5c6560]">0 households</span>
       </div>
 
+      <div id="pdir-ios-standalone-notice" style="display: none;" class="hidden shrink-0 px-4 sm:px-5 py-2.5 bg-[#fdf6e7] border-b border-[#e9d7b0] text-[#5c4314] text-xs flex flex-wrap items-center justify-between gap-2">
+        <span><strong>iPad / iPhone Home Screen mode:</strong> Apple blocks direct <code>window.print()</code> from Home Screen icons. Tap <strong>Print / Save PDF</strong> or <strong>Save PDF</strong> to create a real PDF and open the Share Sheet (Print, Save to Files, Mail).</span>
+      </div>
+
       <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 bg-[#f5f1eb]">
         <div id="pdir-preview-content" class="bg-white border border-[#e6dfd5] rounded-xl p-4 sm:p-6 shadow-sm"></div>
       </div>
@@ -1509,7 +1513,8 @@
       <div class="shrink-0 sticky bottom-0 px-4 sm:px-5 py-3.5 border-t border-[#dfd7cb] bg-[#faf7f2] flex flex-wrap items-center justify-between gap-2">
         <button id="btn-cancel-print-dir" type="button" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">Close / Back to Directory</button>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-download-print-dir-html" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold">Download Printable HTML</button>
+          <button id="btn-download-print-dir-html" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold">Download HTML</button>
+          <button id="btn-download-print-dir-pdf" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold">Save PDF</button>
           <button id="btn-run-print-dir" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">Print / Save PDF</button>
         </div>
       </div>
@@ -5986,11 +5991,439 @@
 </html>`;
     }
 
+    function isIosStandaloneWebApp() {
+      try {
+        const isStandalone = window.navigator.standalone === true ||
+          Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        return isStandalone && isIOS;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function pdfSafeText(str) {
+      return String(str == null ? '' : str)
+        .replace(/[\u2018\u2019\u2032]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2013\u2014]/g, '-')
+        .replace(/[\u00B7\u2022]/g, ' | ')
+        .replace(/[\u21B3\u2192]/g, '>')
+        .replace(/\u00A0/g, ' ')
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function pdfEscape(str) {
+      return pdfSafeText(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    function pdfApproxWidth(text, fontSize, isBold) {
+      const s = pdfSafeText(text);
+      const factor = isBold ? 0.555 : 0.505;
+      let units = 0;
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if ("ilI.,:;'!|".includes(c)) units += 0.28;
+        else if ('mwMW@'.includes(c)) units += 0.80;
+        else if (c === ' ') units += 0.28;
+        else if (c >= 'A' && c <= 'Z') units += 0.66;
+        else if (c >= '0' && c <= '9') units += 0.55;
+        else units += factor;
+      }
+      return units * fontSize;
+    }
+
+    function pdfWrapText(text, maxWidth, fontSize, isBold, maxLines) {
+      const clean = pdfSafeText(text);
+      if (!clean) return [];
+      const words = clean.split(' ');
+      const lines = [];
+      let cur = '';
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        const test = cur ? (cur + ' ' + w) : w;
+        if (pdfApproxWidth(test, fontSize, isBold) <= maxWidth || !cur) {
+          cur = test;
+        } else {
+          lines.push(cur);
+          cur = w;
+          if (maxLines && lines.length >= maxLines - 1) break;
+        }
+      }
+      if (cur) {
+        if (maxLines && lines.length >= maxLines - 1 && words.length > 0) {
+          let tail = cur;
+          if (pdfApproxWidth(tail, fontSize, isBold) > maxWidth) {
+            while (tail.length > 3 && pdfApproxWidth(tail + '...', fontSize, isBold) > maxWidth) {
+              tail = tail.slice(0, -1);
+            }
+            tail = tail.trim() + '...';
+          }
+          lines.push(tail);
+        } else {
+          lines.push(cur);
+        }
+      }
+      return lines;
+    }
+
+    function getOrderedPrintableItems(sortMode) {
+      const list = dedupeById(households).sort((a, b) => (a.order || 0) - (b.order || 0));
+      const byId = new Map(list.map(h => [h.id, h]));
+      const sections = [];
+      if (list.length === 0) return { list, byId, sections };
+
+      if (sortMode === 'tree') {
+        const childrenMap = new Map(list.map(h => [h.id, new Set()]));
+        for (const h of list) {
+          for (const cid of (h.childIds || [])) {
+            if (byId.has(cid) && cid !== h.id) childrenMap.get(h.id).add(cid);
+          }
+          for (const pid of (h.parentIds || [])) {
+            if (byId.has(pid) && pid !== h.id) childrenMap.get(pid).add(h.id);
+          }
+        }
+        const getOrderedChildren = (id) => Array.from(childrenMap.get(id) || [])
+          .map(cid => byId.get(cid))
+          .filter(Boolean)
+          .sort((a, b) => (a.order || 0) - (b.order || 0));
+        const hasParentInDir = (h) => (h.parentIds || []).some(pid => byId.has(pid) && pid !== h.id)
+          || list.some(other => other.id !== h.id && (other.childIds || []).includes(h.id));
+
+        const roots = list.filter(h => !hasParentInDir(h));
+        const familyRoots = roots.filter(h => getOrderedChildren(h.id).length > 0);
+        const standaloneRoots = roots.filter(h => getOrderedChildren(h.id).length === 0);
+        const visited = new Set();
+        const familyItems = [];
+        const walk = (node, depth, parentLabel) => {
+          if (!node || visited.has(node.id)) return;
+          visited.add(node.id);
+          familyItems.push({ h: node, isTree: true, depth, parentLabel });
+          const kids = getOrderedChildren(node.id);
+          const myShort = shortName(node) || displayName(node);
+          for (const kid of kids) walk(kid, depth + 1, myShort);
+        };
+        familyRoots.forEach(r => walk(r, 0, ''));
+        const remaining = list.filter(h => !visited.has(h.id));
+        const standaloneList = standaloneRoots.filter(h => !visited.has(h.id));
+        const cycleLeftovers = remaining.filter(h => !standaloneList.includes(h));
+        if (familyItems.length) {
+          sections.push({ header: 'Family Lines (Parent -> Child)', items: familyItems });
+        }
+        const otherItems = [...cycleLeftovers, ...standaloneList];
+        if (otherItems.length) {
+          sections.push({
+            header: familyItems.length ? `Standalone / Unlinked Households (${otherItems.length})` : `Households (${otherItems.length})`,
+            items: otherItems.map(h => ({ h, isTree: false, depth: 0, parentLabel: '' }))
+          });
+        }
+      } else if (sortMode === 'state') {
+        const groups = new Map();
+        for (const h of list) {
+          const k = h.state || 'Unlisted State';
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(h);
+        }
+        const keys = Array.from(groups.keys()).sort((a, b) => a === 'Unlisted State' ? 1 : (b === 'Unlisted State' ? -1 : a.localeCompare(b)));
+        keys.forEach(k => {
+          const items = groups.get(k).sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+          sections.push({ header: `${k} (${items.length})`, items: items.map(h => ({ h, isTree: false, depth: 0, parentLabel: '' })) });
+        });
+      } else if (sortMode === 'az') {
+        const sorted = [...list].sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+        sections.push({ header: '', items: sorted.map(h => ({ h, isTree: false, depth: 0, parentLabel: '' })) });
+      } else {
+        const sorted = [...list].sort((a, b) => a.order - b.order);
+        sections.push({ header: '', items: sorted.map(h => ({ h, isTree: false, depth: 0, parentLabel: '' })) });
+      }
+      return { list, byId, sections };
+    }
+
+    function assemblePdfDocument(pageStreams, pageW, pageH) {
+      const objs = [];
+      const addObj = (body) => { objs.push(body); return objs.length; };
+      const catalogId = addObj('');
+      const pagesId = addObj('');
+      const fontRegId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+      const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      const pageIds = [];
+      for (const stream of pageStreams) {
+        const contentId = addObj(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+        const pid = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+        pageIds.push(pid);
+      }
+      objs[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+      objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      for (let i = 0; i < objs.length; i++) {
+        offsets.push(pdf.length);
+        pdf += `${i + 1} 0 obj\n${objs[i]}\nendobj\n`;
+      }
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+      return pdf;
+    }
+
+    function buildPrintableDirectoryPdfBlob() {
+      const sortEl = document.getElementById('pdir-sort');
+      const sortMode = (sortEl && sortEl.value) ? sortEl.value : 'tree';
+      const layoutMode = getPdirLayoutMode();
+      const isLandscape = layoutMode === 'landscape';
+      const isCompact = layoutMode === 'compact';
+      const includeLinks = Boolean((document.getElementById('pdir-include-links') || { checked: true }).checked);
+      const includeNotes = Boolean((document.getElementById('pdir-include-notes') || { checked: false }).checked);
+      const { list, byId, sections } = getOrderedPrintableItems(sortMode);
+      const sortLabel = sortMode === 'tree' ? 'Parent-Child Tree' : (sortMode === 'state' ? 'By State' : (sortMode === 'az' ? 'A-Z' : 'Directory Order'));
+      const dateStr = new Date().toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+
+      const pageW = isLandscape ? 792 : 612;
+      const pageH = isLandscape ? 612 : 792;
+      const marginX = isLandscape ? 18 : 26;
+      const marginTop = isLandscape ? 14 : 22;
+      const marginBot = isLandscape ? 14 : 22;
+      const usableW = pageW - marginX * 2;
+      const usableH = pageH - marginTop - marginBot;
+
+      const pages = [];
+      let ops = [];
+      const flushPage = () => {
+        if (ops.length) pages.push(ops.join('\n'));
+        ops = [];
+      };
+      const drawRect = (x, yBottom, w, h, fillRgb, strokeRgb, lw) => {
+        if (fillRgb) ops.push(`${fillRgb} rg ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+        if (strokeRgb) ops.push(`${strokeRgb} RG ${(lw || 0.4).toFixed(2)} w ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+      };
+      const drawLine = (x1, y1, x2, y2, strokeRgb, lw) => {
+        ops.push(`${strokeRgb} RG ${(lw || 0.4).toFixed(2)} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+      };
+      const drawText = (x, y, text, font, size, rgb) => {
+        const s = pdfEscape(text);
+        if (!s) return;
+        ops.push(`BT /${font} ${size.toFixed(2)} Tf ${rgb} rg 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${s}) Tj ET`);
+      };
+
+      const drawTitleBar = (isFirst) => {
+        const topY = pageH - marginTop;
+        const barH = isLandscape ? (isFirst ? 20 : 14) : (isFirst ? 26 : 16);
+        const yBot = topY - barH;
+        drawText(marginX, yBot + (isLandscape ? 6 : 8), 'Family Directory', 'F2', isLandscape ? (isFirst ? 11.5 : 9) : (isFirst ? 14 : 10), '0.122 0.149 0.133');
+        const sub = `${sortLabel}  |  ${list.length} ${list.length === 1 ? 'household' : 'households'}${isFirst ? '' : ' (cont.)'}`;
+        drawText(marginX + (isLandscape ? 105 : 130), yBot + (isLandscape ? 6.5 : 8.5), sub, 'F1', isLandscape ? 7.2 : 8, '0.361 0.396 0.376');
+        const printedLabel = `Printed ${dateStr}`;
+        const pw = pdfApproxWidth(printedLabel, isLandscape ? 7.0 : 7.8, false);
+        drawText(marginX + usableW - pw, yBot + (isLandscape ? 6.5 : 8.5), printedLabel, 'F1', isLandscape ? 7.0 : 7.8, '0.361 0.396 0.376');
+        drawLine(marginX, yBot, marginX + usableW, yBot, '0.173 0.290 0.243', 1.2);
+        return yBot - (isLandscape ? 3 : 5);
+      };
+
+      if (isLandscape) {
+        const colW = [usableW * 0.205, usableW * 0.265, usableW * 0.275, usableW * 0.255];
+        const colX = [marginX, marginX + colW[0], marginX + colW[0] + colW[1], marginX + colW[0] + colW[1] + colW[2]];
+        const totalRows = sections.reduce((acc, s) => acc + s.items.length, 0);
+        const secCount = sections.filter(s => s.header).length;
+        const availForRows = usableH - 23 - 13 - (secCount * 12);
+        const fitSinglePage = totalRows > 0 && totalRows <= 56;
+        const targetRowH = fitSinglePage ? Math.max(8.8, Math.min(12.2, availForRows / totalRows)) : 11.2;
+        const fontSize = targetRowH < 10.2 ? 6.0 : (targetRowH < 11.2 ? 6.35 : 6.7);
+        const lineH = fontSize * 1.18;
+
+        const drawColHdr = (yTop) => {
+          const h = 11.5;
+          drawRect(marginX, yTop - h, usableW, h, '0.173 0.290 0.243', null, 0);
+          ['HOUSEHOLD', 'ADDRESS', 'PHONES', 'EMAILS'].forEach((lbl, idx) => {
+            drawText(colX[idx] + 3, yTop - 8.3, lbl, 'F2', 6.1, '1 1 1');
+          });
+          return yTop - h;
+        };
+
+        let y = drawTitleBar(true);
+        let rowIdx = 0;
+        if (!sections.length) {
+          drawText(marginX + 6, y - 20, 'No households to print yet.', 'F1', 10, '0.39 0.45 0.55');
+        }
+        sections.forEach((sec, sIdx) => {
+          if (sec.header) {
+            if (y - 24 < marginBot) { flushPage(); y = drawTitleBar(false); }
+            const sh = 11;
+            drawRect(marginX, y - sh, usableW, sh, '0.925 0.902 0.867', '0.84 0.80 0.74', 0.35);
+            drawText(marginX + 4, y - 8, sec.header, 'F2', 6.4, '0.173 0.290 0.243');
+            y -= sh;
+            if (sIdx === 0) y = drawColHdr(y);
+          } else if (sIdx === 0) {
+            y = drawColHdr(y);
+          }
+
+          sec.items.forEach(item => {
+            const h = item.h;
+            const depth = Number(item.depth || 0);
+            const indent = item.isTree ? Math.min(depth, 3) * 8 : 0;
+            const prefix = (item.isTree && depth > 0) ? '> ' : '';
+            const nameText = `${prefix}${displayName(h)} #${h.order}`;
+            const addrText = [h.address, [h.city, h.state].filter(Boolean).join(', ') + (h.zip ? ` ${h.zip}` : '')].filter(Boolean).join(', ');
+            const phones = [];
+            if (h.homePhone) phones.push(`Home: ${h.homePhone}`);
+            (h.cells || []).forEach(c => phones.push(`${c.label || 'Cell'}: ${c.number}`));
+            const phoneText = phones.join(' | ');
+            const emailText = (h.emails || []).join(', ');
+            const extraNotes = (includeNotes && h.notes) ? `  [Note: ${h.notes}]` : '';
+
+            const c0 = pdfWrapText(nameText, colW[0] - 6 - indent, fontSize, true, 2);
+            const c1 = pdfWrapText(addrText, colW[1] - 6, fontSize, false, 2);
+            const c2 = pdfWrapText(phoneText, colW[2] - 6, fontSize, false, 2);
+            const c3 = pdfWrapText(emailText + extraNotes, colW[3] - 6, fontSize, false, 2);
+            const maxLines = Math.max(1, c0.length, c1.length, c2.length, c3.length);
+            const rowH = Math.max(targetRowH, maxLines * lineH + 2.2);
+
+            if (y - rowH < marginBot) {
+              flushPage();
+              y = drawTitleBar(false);
+              y = drawColHdr(y);
+            }
+            const yBot = y - rowH;
+            if (rowIdx % 2 === 1) drawRect(marginX, yBot, usableW, rowH, '0.976 0.969 0.957', null, 0);
+            drawLine(marginX, yBot, marginX + usableW, yBot, '0.88 0.855 0.82', 0.3);
+            if (item.isTree && depth > 0) {
+              const barColor = depth === 1 ? '0.42 0.56 0.50' : (depth === 2 ? '0.58 0.67 0.62' : '0.70 0.75 0.72');
+              drawRect(marginX + 1.5, yBot + 0.5, 2, rowH - 1, barColor, null, 0);
+            }
+            const firstBaseline = y - fontSize - (maxLines === 1 ? Math.max(0.8, (rowH - fontSize) / 2 - 0.8) : 1.5);
+            c0.forEach((ln, li) => drawText(colX[0] + 3 + indent, firstBaseline - li * lineH, ln, 'F2', fontSize, '0.09 0.11 0.10'));
+            c1.forEach((ln, li) => drawText(colX[1] + 3, firstBaseline - li * lineH, ln, 'F1', fontSize, '0.20 0.25 0.29'));
+            c2.forEach((ln, li) => drawText(colX[2] + 3, firstBaseline - li * lineH, ln, 'F1', fontSize, '0.12 0.16 0.20'));
+            c3.forEach((ln, li) => drawText(colX[3] + 3, firstBaseline - li * lineH, ln, 'F1', fontSize, '0.173 0.290 0.243'));
+            y = yBot;
+            rowIdx++;
+          });
+        });
+        flushPage();
+      } else {
+        const fontSize = isCompact ? 7.3 : 8.8;
+        const lineH = fontSize * 1.28;
+        let y = drawTitleBar(true);
+        if (!sections.length) {
+          drawText(marginX + 6, y - 20, 'No households to print yet.', 'F1', 10, '0.39 0.45 0.55');
+        }
+        sections.forEach(sec => {
+          if (sec.header) {
+            if (y - 26 < marginBot) { flushPage(); y = drawTitleBar(false); }
+            const sh = isCompact ? 13 : 16;
+            drawRect(marginX, y - sh, usableW, sh, '0.925 0.902 0.867', '0.84 0.80 0.74', 0.4);
+            drawText(marginX + 6, y - (isCompact ? 9.2 : 11.2), sec.header, 'F2', isCompact ? 7.6 : 9.0, '0.173 0.290 0.243');
+            y -= sh + (isCompact ? 2 : 4);
+          }
+          sec.items.forEach(item => {
+            const h = item.h;
+            const depth = Number(item.depth || 0);
+            const indent = item.isTree ? Math.min(depth, 3) * 14 : 0;
+            const cardW = usableW - indent;
+            const x0 = marginX + indent;
+            const lines = [];
+            lines.push({ text: `${displayName(h)} #${h.order}`, font: 'F2', size: fontSize + 1.0, rgb: '0.07 0.09 0.11' });
+            if (item.isTree && depth > 0 && item.parentLabel) {
+              lines.push({ text: `> Child of ${item.parentLabel}`, font: 'F1', size: fontSize - 0.8, rgb: '0.35 0.46 0.41' });
+            }
+            const addrText = [h.address, [h.city, h.state].filter(Boolean).join(', ') + (h.zip ? ` ${h.zip}` : '')].filter(Boolean).join(', ');
+            if (addrText) lines.push({ text: addrText, font: 'F1', size: fontSize, rgb: '0.20 0.25 0.29' });
+            const phones = [];
+            if (h.homePhone) phones.push(`Home: ${h.homePhone}`);
+            (h.cells || []).forEach(c => phones.push(`${c.label || 'Cell'}: ${c.number}`));
+            if (phones.length) lines.push({ text: phones.join('  |  '), font: 'F1', size: fontSize, rgb: '0.12 0.16 0.20' });
+            if (h.emails && h.emails.length) {
+              pdfWrapText(h.emails.join(', '), cardW - 14, fontSize, false, 3).forEach(ln => {
+                lines.push({ text: ln, font: 'F1', size: fontSize, rgb: '0.173 0.290 0.243' });
+              });
+            }
+            if (includeLinks) {
+              const pNames = (h.parentIds || []).map(id => shortName(byId.get(id))).filter(n => n && n !== 'Unknown');
+              const cNames = (h.childIds || []).map(id => shortName(byId.get(id))).filter(n => n && n !== 'Unknown');
+              if (pNames.length) lines.push({ text: `Parents: ${pNames.join(', ')}`, font: 'F1', size: fontSize - 0.5, rgb: '0.32 0.37 0.42' });
+              if (cNames.length) lines.push({ text: `Children: ${cNames.join(', ')}`, font: 'F1', size: fontSize - 0.5, rgb: '0.32 0.37 0.42' });
+            }
+            if (includeNotes && h.notes) {
+              pdfWrapText(`Notes: ${h.notes}`, cardW - 14, fontSize - 0.4, false, 3).forEach(ln => {
+                lines.push({ text: ln, font: 'F1', size: fontSize - 0.4, rgb: '0.32 0.37 0.42' });
+              });
+            }
+            const cardH = lines.length * lineH + (isCompact ? 6 : 10);
+            if (y - cardH < marginBot) { flushPage(); y = drawTitleBar(false); }
+            const yBot = y - cardH;
+            drawRect(x0, yBot, cardW, cardH, '1 1 1', '0.86 0.83 0.79', 0.45);
+            if (item.isTree && depth > 0) drawRect(x0, yBot, 2.5, cardH, '0.42 0.56 0.50', null, 0);
+            let ty = y - (isCompact ? 3.5 : 5.5) - fontSize;
+            lines.forEach(ln => {
+              drawText(x0 + 7, ty, ln.text, ln.font, ln.size, ln.rgb);
+              ty -= lineH;
+            });
+            y = yBot - (isCompact ? 3 : 6);
+          });
+        });
+        flushPage();
+      }
+
+      const rawPdf = assemblePdfDocument(pages, pageW, pageH);
+      return new Blob([rawPdf], { type: 'application/pdf' });
+    }
+
+    async function saveOrShareDirectoryPdf(opts = {}) {
+      try {
+        const layoutMode = getPdirLayoutMode();
+        const filename = layoutMode === 'landscape'
+          ? 'family-directory-printable-landscape.pdf'
+          : 'family-directory-printable.pdf';
+        const blob = buildPrintableDirectoryPdfBlob();
+        const canShareFiles = typeof File !== 'undefined' && navigator.share && navigator.canShare;
+        if (canShareFiles) {
+          try {
+            const pdfFile = new File([blob], filename, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [pdfFile] })) {
+              await navigator.share({ files: [pdfFile], title: 'Family Directory' });
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 4000);
+        showToast(opts.fromPrintBtn
+          ? 'Created PDF — open it from Downloads/Files to print or share.'
+          : 'Saved PDF — open it to print or share.');
+      } catch (err) {
+        console.error('PDF generation failed:', err);
+        showToast('Could not generate PDF — tap Download HTML instead.', 'error');
+      }
+    }
+
     function openPrintDirectoryModal() {
       const m = document.getElementById('print-dir-modal');
       if (!m) return;
       const preview = document.getElementById('pdir-preview-content');
       if (preview) preview.innerHTML = buildPrintableDirectoryHtml();
+      const notice = document.getElementById('pdir-ios-standalone-notice');
+      if (notice) {
+        const show = isIosStandaloneWebApp();
+        notice.classList.toggle('hidden', !show);
+        notice.style.display = show ? 'flex' : 'none';
+      }
       m.classList.remove('hidden');
       m.style.display = 'flex';
     }
@@ -6019,12 +6452,17 @@
     }
 
     function printDirectoryNow() {
+      // iOS / iPadOS Home Screen standalone web apps silently ignore window.print()
+      if (isIosStandaloneWebApp()) {
+        saveOrShareDirectoryPdf({ fromPrintBtn: true });
+        return;
+      }
       const layoutMode = getPdirLayoutMode();
       const isLandscape = layoutMode === 'landscape';
       const htmlContent = buildPrintableDirectoryHtml();
       const sheet = document.getElementById('print-dir-sheet');
       if (!sheet) {
-        showToast('Print sheet unavailable — use Download Printable HTML.', 'error');
+        showToast('Print sheet unavailable — tap Save PDF instead.', 'error');
         return;
       }
       sheet.innerHTML = htmlContent;
@@ -6046,7 +6484,7 @@
       try {
         window.print();
       } catch (err) {
-        showToast('Browser blocked printing — tap Download Printable HTML instead.', 'error');
+        showToast('Browser blocked printing — tap Save PDF instead.', 'error');
       }
       setTimeout(cleanup, 3000);
     }
@@ -6301,6 +6739,7 @@
       bind('btn-close-print-dir', closePrintDirectoryModal);
       bind('btn-cancel-print-dir', closePrintDirectoryModal);
       bind('btn-download-print-dir-html', downloadPrintableDirectoryHtml);
+      bind('btn-download-print-dir-pdf', () => saveOrShareDirectoryPdf({ fromPrintBtn: false }));
       bind('btn-run-print-dir', printDirectoryNow);
 
       ['pdir-sort', 'pdir-density', 'pdir-include-links', 'pdir-include-notes'].forEach(id => {

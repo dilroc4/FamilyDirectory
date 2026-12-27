@@ -2457,6 +2457,28 @@
     }
 
     // ---------- Modal: Dynamic Rows ----------
+    function formatPhoneNumber(raw) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return '';
+      const tagMatch = s.match(/^(.+?)\s+(\([^)]+\))\s*$/);
+      const numPart = tagMatch ? tagMatch[1].trim() : s;
+      const tagPart = tagMatch ? (' ' + tagMatch[2].trim()) : '';
+      if (numPart.startsWith('+') || /[a-zA-Z]/.test(numPart)) {
+        return numPart + tagPart;
+      }
+      const digits = numPart.replace(/\D/g, '');
+      if (digits.length === 10) {
+        return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}${tagPart}`;
+      }
+      if (digits.length === 11 && digits.startsWith('1')) {
+        return `1-${digits.slice(1, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}${tagPart}`;
+      }
+      if (digits.length === 7) {
+        return `${digits.slice(0, 3)}-${digits.slice(3)}${tagPart}`;
+      }
+      return numPart + tagPart;
+    }
+
     function addCellRow(label = 'Cell', number = '') {
       const wrap = document.getElementById('cell-rows-container');
       const row = document.createElement('div');
@@ -2468,6 +2490,13 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       `;
+      const cellNumInput = row.querySelector('.cell-number');
+      if (cellNumInput) {
+        cellNumInput.addEventListener('blur', () => {
+          const formatted = formatPhoneNumber(cellNumInput.value);
+          if (formatted !== cellNumInput.value) cellNumInput.value = formatted;
+        });
+      }
       row.querySelector('.remove-row-btn').addEventListener('click', () => row.remove());
       wrap.appendChild(row);
     }
@@ -2864,13 +2893,17 @@
       const city = document.getElementById('field-city').value.trim();
       const state = document.getElementById('field-state').value.trim().toUpperCase();
       const zip = document.getElementById('field-zip').value.trim();
-      const homePhone = document.getElementById('field-home-phone').value.trim();
+      const homePhoneEl = document.getElementById('field-home-phone');
+      const homePhone = formatPhoneNumber(homePhoneEl.value);
+      homePhoneEl.value = homePhone;
       const notes = document.getElementById('field-notes').value.trim();
 
       const cells = [];
       document.querySelectorAll('#cell-rows-container .cell-row').forEach(row => {
         const label = row.querySelector('.cell-label').value.trim() || 'Cell';
-        const number = row.querySelector('.cell-number').value.trim();
+        const cellNumEl = row.querySelector('.cell-number');
+        const number = formatPhoneNumber(cellNumEl.value);
+        cellNumEl.value = number;
         if (number) cells.push({ label, number });
       });
 
@@ -4719,6 +4752,13 @@
       // Modal events
       document.getElementById('btn-close-modal').addEventListener('click', closeHouseholdModal);
       document.getElementById('btn-cancel-modal').addEventListener('click', closeHouseholdModal);
+      const homePhoneInput = document.getElementById('field-home-phone');
+      if (homePhoneInput) {
+        homePhoneInput.addEventListener('blur', () => {
+          const formatted = formatPhoneNumber(homePhoneInput.value);
+          if (formatted !== homePhoneInput.value) homePhoneInput.value = formatted;
+        });
+      }
       document.getElementById('btn-add-cell-row').addEventListener('click', () => addCellRow('Cell', ''));
       document.getElementById('btn-add-email-chip').addEventListener('click', () => addDraftEmailsFromInput(true));
       document.getElementById('field-new-email').addEventListener('keydown', e => {

@@ -887,8 +887,8 @@
           <span>Family Tree</span>
         </button>
         <button type="button" data-nav="emails" class="primary-nav-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-          <span>Email Lists</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span>Lists</span>
         </button>
         <button type="button" data-nav="labels" class="primary-nav-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
@@ -1633,20 +1633,30 @@
     let fbAuthMode = 'signin'; // 'signin' | 'signup'
     let fbUnsubHouseholds = null;
     let fbUnsubEmailLists = null;
+    let fbUnsubTextLists = null;
     let fbLastCloudHouseholds = new Map(); // id -> serialized JSON
     let fbLastCloudLists = new Map();      // id -> serialized JSON
+    let fbLastCloudTextLists = new Map();  // id -> serialized JSON
+    let fbTextListsRuleMissing = false;
     let fbLocalWriteInFlight = false;
     let fbSaveTimer = null;
     let fbListSaveTimer = null;
+    let fbTextListSaveTimer = null;
 
     const STORAGE_KEY = 'family_directory_firebase_v1';
     const EMAIL_LISTS_KEY = 'family_directory_firebase_email_lists_v1';
+    const TEXT_LISTS_KEY = 'family_directory_firebase_text_lists_v1';
 
     const INITIAL_HOUSEHOLDS = [];
 
     let households = [];
     let emailLists = [];
     let activeEmailListId = null;
+    let activeListsTab = 'emails'; // 'emails' | 'texts'
+    let textLists = [];
+    let activeTextListId = null;
+    let textListSearch = '';
+    let textListStateFilter = '';
     let emailListSearch = '';
     let emailListStateFilter = '';
     let emailSeparator = ', ';
@@ -1733,6 +1743,49 @@
       } catch (err) {
         if (!fbCloudActive) warnStorageUnavailableOnce();
         if (fbCloudActive) scheduleCloudSyncEmailLists();
+        return false;
+      }
+    }
+
+    function normalizeTextList(l) {
+      return {
+        id: String(l.id),
+        name: String(l.name || '').trim(),
+        memberNumbers: Array.isArray(l.memberNumbers) ? Array.from(new Set(l.memberNumbers.map(n => String(n || '').trim()).filter(Boolean))) : [],
+        extraNumbers: Array.isArray(l.extraNumbers) ? Array.from(new Set(l.extraNumbers.map(n => String(n || '').trim()).filter(Boolean))) : []
+      };
+    }
+
+    function loadTextLists() {
+      try {
+        const raw = localStorage.getItem(TEXT_LISTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            textLists = parsed
+              .filter(l => l && l.id && l.name)
+              .map(normalizeTextList);
+            if (textLists.length > 0 && !activeTextListId) {
+              activeTextListId = textLists[0].id;
+            }
+            return;
+          }
+        }
+      } catch (err) {
+        // Fallback to empty text groups
+      }
+      textLists = [];
+      activeTextListId = null;
+    }
+
+    function saveTextLists() {
+      try {
+        localStorage.setItem(TEXT_LISTS_KEY, JSON.stringify(textLists));
+        if (fbCloudActive && !fbTextListsRuleMissing) scheduleCloudSyncTextLists();
+        return true;
+      } catch (err) {
+        if (!fbCloudActive) warnStorageUnavailableOnce();
+        if (fbCloudActive && !fbTextListsRuleMissing) scheduleCloudSyncTextLists();
         return false;
       }
     }
@@ -1826,6 +1879,47 @@
     function telHref(num) {
       const digits = String(num || '').replace(/[^\d+]/g, '');
       return `tel:${digits}`;
+    }
+
+    function normalizeSmsNumber(raw) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return '';
+      // Strip trailing inline owner tag, e.g. "801-555-1234 (M)"
+      const cleaned = s.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (cleaned.startsWith('+')) {
+        const intl = '+' + cleaned.slice(1).replace(/\D/g, '');
+        return intl.length > 1 ? intl : '';
+      }
+      const digits = cleaned.replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 10) return '+1' + digits;
+      if (digits.length === 11 && digits.startsWith('1')) return '+' + digits;
+      return digits;
+    }
+
+    function smsHref(num) {
+      const target = normalizeSmsNumber(num);
+      return target ? `sms:${target}` : '';
+    }
+
+    function isIosDevice() {
+      try {
+        const ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/.test(ua) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function buildGroupSmsHref(nums) {
+      const list = Array.from(new Set((nums || []).map(normalizeSmsNumber).filter(Boolean)));
+      if (!list.length) return '';
+      const joined = list.join(',');
+      if (isIosDevice()) {
+        return `sms://open?addresses=${joined}`;
+      }
+      return `sms:${joined}`;
     }
 
     function normalizeDigits(str) {
@@ -2022,14 +2116,21 @@
         `);
       }
       for (const c of h.cells) {
+        const sHref = smsHref(c.number);
         phoneRows.push(`
-          <a href="${escapeHtml(telHref(c.number))}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#faf7f2] hover:bg-[#efe9df] border border-[#e6dfd5] text-xs sm:text-sm text-[#1f2622] transition max-w-full">
-            <svg class="w-3.5 h-3.5 text-[#2c4a3e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-            </svg>
-            <span class="text-[11px] font-semibold text-[#6a736e]">${escapeHtml(c.label)}:</span>
-            <span class="font-medium tabular-nums truncate">${escapeHtml(c.number)}</span>
-          </a>
+          <span class="inline-flex items-center rounded-lg bg-[#faf7f2] border border-[#e6dfd5] overflow-hidden max-w-full">
+            <a href="${escapeHtml(telHref(c.number))}" class="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-[#efe9df] text-xs sm:text-sm text-[#1f2622] transition min-w-0">
+              <svg class="w-3.5 h-3.5 text-[#2c4a3e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <span class="text-[11px] font-semibold text-[#6a736e]">${escapeHtml(c.label)}:</span>
+              <span class="font-medium tabular-nums truncate">${escapeHtml(c.number)}</span>
+            </a>
+            ${sHref ? `<a href="${escapeHtml(sHref)}" class="inline-flex items-center gap-1 px-2 py-1 border-l border-[#e6dfd5] bg-[#f2f6f4] hover:bg-[#e1ece7] text-[11px] font-semibold text-[#2c4a3e] transition shrink-0" title="Text ${escapeHtml(c.label)} (${escapeHtml(c.number)})" aria-label="Text ${escapeHtml(c.label)}">
+              <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h4m-7 5l2.5-2.5H19a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12z"/></svg>
+              <span>Text</span>
+            </a>` : ''}
+          </span>
         `);
       }
 
@@ -2328,8 +2429,13 @@
       const container = document.getElementById('directory-container');
 
       if (currentView === 'emails') {
-        summaryEl.textContent = `${emailLists.length} ${emailLists.length === 1 ? 'email list' : 'email lists'}`;
-        renderEmailListsView(container);
+        if (activeListsTab === 'texts') {
+          summaryEl.textContent = `${textLists.length} ${textLists.length === 1 ? 'text group' : 'text groups'}`;
+          renderTextGroupsView(container);
+        } else {
+          summaryEl.textContent = `${emailLists.length} ${emailLists.length === 1 ? 'email list' : 'email lists'}`;
+          renderEmailListsView(container);
+        }
         return;
       }
 
@@ -3022,6 +3128,7 @@
           collapsedTreeNodes.delete(id);
           saveState();
           saveEmailLists();
+          saveTextLists();
           render();
           showToast(`Removed ${shortName(h)}`);
         }
@@ -3037,6 +3144,8 @@
           households = [];
           emailLists = [];
           activeEmailListId = null;
+          textLists = [];
+          activeTextListId = null;
           labelManualIds.clear();
           collapsedTreeNodes.clear();
           searchQuery = '';
@@ -3431,6 +3540,392 @@
       return { members, emails, noEmailMembers, extraEmails };
     }
 
+
+    function renderListsTabSwitcherHtml() {
+      const eActive = activeListsTab !== 'texts';
+      return `
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl bg-[#efeae2] p-1 border border-[#e3dbd0]" role="tablist" aria-label="Lists type">
+            <button type="button" data-lists-tab="emails" role="tab" aria-selected="${eActive ? 'true' : 'false'}" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${eActive ? 'bg-white text-[#2c4a3e] shadow-sm' : 'text-[#5c6560] hover:text-[#1f2622]'}">
+              Email Lists (${emailLists.length})
+            </button>
+            <button type="button" data-lists-tab="texts" role="tab" aria-selected="${!eActive ? 'true' : 'false'}" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${!eActive ? 'bg-white text-[#2c4a3e] shadow-sm' : 'text-[#5c6560] hover:text-[#1f2622]'}">
+              Text Groups (${textLists.length})
+            </button>
+          </div>
+          ${activeListsTab === 'texts' && fbCloudActive && fbTextListsRuleMissing
+            ? `<span class="text-[11px] font-medium text-[#7a5214] bg-[#fdf6e7] border border-[#e7d2a8] px-2.5 py-1 rounded-lg">Saved on this device (add <code>/textLists</code> rule in Firestore to sync across devices)</span>`
+            : ''}
+        </div>
+      `;
+    }
+
+    function wireListsTabSwitcher(container) {
+      container.querySelectorAll('[data-lists-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-lists-tab') === 'texts' ? 'texts' : 'emails';
+          if (activeListsTab !== next) {
+            activeListsTab = next;
+            render();
+          }
+        });
+      });
+    }
+
+    function getAllCellEntries() {
+      const entries = [];
+      for (const h of households) {
+        const hhName = displayName(h);
+        const cells = Array.isArray(h.cells) ? h.cells : [];
+        for (const c of cells) {
+          const formatted = formatPhoneNumber(c.number);
+          const smsKey = normalizeSmsNumber(formatted || c.number);
+          if (!smsKey) continue;
+          const lbl = String(c.label || 'Cell').trim() || 'Cell';
+          entries.push({
+            householdId: h.id,
+            householdName: hhName,
+            lastName: h.lastName || '',
+            firstName: h.firstName || '',
+            state: h.state || '',
+            label: lbl,
+            number: formatted || String(c.number).trim(),
+            smsKey,
+            display: `${hhName} — ${formatted || c.number} (${lbl})`
+          });
+        }
+      }
+      entries.sort((a, b) => a.householdName.localeCompare(b.householdName) || a.label.localeCompare(b.label));
+      return entries;
+    }
+
+    function getTextGroupDetails(group) {
+      const allCells = getAllCellEntries();
+      const bySms = new Map();
+      allCells.forEach(e => {
+        if (!bySms.has(e.smsKey)) bySms.set(e.smsKey, e);
+      });
+      const selected = [];
+      const seen = new Set();
+      const memberNums = Array.isArray(group.memberNumbers) ? group.memberNumbers : [];
+      const extraNums = Array.isArray(group.extraNumbers) ? group.extraNumbers : [];
+      memberNums.forEach(raw => {
+        const key = normalizeSmsNumber(raw);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        const match = bySms.get(key);
+        selected.push(match ? { ...match, raw, isExtra: false } : {
+          householdName: 'Manual number',
+          label: 'Cell',
+          number: formatPhoneNumber(raw),
+          smsKey: key,
+          raw,
+          isExtra: true,
+          display: formatPhoneNumber(raw)
+        });
+      });
+      extraNums.forEach(raw => {
+        const key = normalizeSmsNumber(raw);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        selected.push({
+          householdName: 'Added number',
+          label: 'Manual',
+          number: formatPhoneNumber(raw),
+          smsKey: key,
+          raw,
+          isExtra: true,
+          display: formatPhoneNumber(raw)
+        });
+      });
+      return {
+        allCells,
+        selected,
+        selectedKeys: seen,
+        copyList: selected.map(s => s.number).join(', '),
+        smsLink: buildGroupSmsHref(selected.map(s => s.smsKey))
+      };
+    }
+
+    function renderTextGroupsView(container) {
+      if (activeTextListId && !textLists.some(l => l.id === activeTextListId)) {
+        activeTextListId = textLists.length ? textLists[0].id : null;
+      }
+      const activeGroup = textLists.find(l => l.id === activeTextListId) || null;
+      const groupCardsHtml = textLists.map(g => {
+        const info = getTextGroupDetails(g);
+        const isActive = g.id === activeTextListId;
+        return `
+          <div class="w-full rounded-xl border p-3 transition cursor-pointer ${isActive ? 'border-[#2c4a3e] bg-[#e9f0ec]' : 'border-[#e6dfd5] bg-white hover:bg-[#faf7f2]'}" data-select-text-group="${escapeHtml(g.id)}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-[#1f2622] truncate">${escapeHtml(g.name)}</div>
+                <div class="text-xs text-[#5c6560] mt-0.5">${info.selected.length} ${info.selected.length === 1 ? 'number' : 'numbers'}</div>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" data-rename-text-group="${escapeHtml(g.id)}" class="p-1 rounded-md text-[#5c6560] hover:text-[#2c4a3e] hover:bg-black/5" title="Rename group" aria-label="Rename ${escapeHtml(g.name)}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.23 5.23l3.54 3.54M4 20h4l10.29-10.29a1 1 0 000-1.42l-2.58-2.58a1 1 0 00-1.42 0L4 16v4z"/></svg>
+                </button>
+                <button type="button" data-delete-text-group="${escapeHtml(g.id)}" class="p-1 rounded-md text-[#5c6560] hover:text-rose-700 hover:bg-rose-50" title="Delete group" aria-label="Delete ${escapeHtml(g.name)}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let workspaceHtml = '';
+      if (!activeGroup) {
+        workspaceHtml = `
+          <div class="card p-8 text-center space-y-2.5">
+            <h3 class="font-display text-lg font-bold text-[#1f2622]">Create your first text group</h3>
+            <p class="text-sm text-[#5c6560] max-w-md mx-auto">Pick individual cell numbers for siblings, reunion organizers, or travel updates — then open a group text or copy the numbers in one tap.</p>
+            <button id="btn-empty-new-text-group" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-semibold mt-1">+ New Text Group</button>
+          </div>
+        `;
+      } else {
+        const info = getTextGroupDetails(activeGroup);
+        const states = Array.from(new Set(info.allCells.map(c => c.state).filter(Boolean))).sort();
+        const q = textListSearch.trim().toLowerCase();
+        const qDigits = normalizeDigits(textListSearch);
+        const filteredCells = info.allCells.filter(c => {
+          if (textListStateFilter && c.state !== textListStateFilter) return false;
+          if (!q) return true;
+          const hay = `${c.householdName} ${c.label} ${c.number} ${c.state}`.toLowerCase();
+          if (hay.includes(q)) return true;
+          if (qDigits.length >= 3 && normalizeDigits(c.number).includes(qDigits)) return true;
+          return false;
+        });
+
+        const selectedChips = info.selected.length
+          ? info.selected.map(s => `
+              <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-[#e9f0ec] border border-[#c9dcd2] text-xs font-medium text-[#1f2622]">
+                <span>${escapeHtml(s.isExtra ? s.number : `${s.householdName} — ${s.number} (${s.label})`)}</span>
+                <button type="button" data-remove-text-num="${escapeHtml(s.smsKey)}" class="w-4 h-4 rounded-full inline-flex items-center justify-center hover:bg-black/10 text-[#4c5b53]" title="Remove">×</button>
+              </span>
+            `).join('')
+          : `<span class="text-xs text-[#6a736e] italic">No numbers selected yet. Check cell numbers below or add one manually.</span>`;
+
+        const pickerRows = filteredCells.length
+          ? filteredCells.map(c => {
+              const checked = info.selectedKeys.has(c.smsKey);
+              return `
+                <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg border cursor-pointer transition text-xs sm:text-sm ${checked ? 'border-[#2c4a3e] bg-[#f2f6f4]' : 'border-[#efeae2] bg-white hover:bg-[#faf7f2]'}">
+                  <input type="checkbox" data-toggle-text-num="${escapeHtml(c.number)}" ${checked ? 'checked' : ''} class="accent-[#2c4a3e] w-4 h-4 shrink-0" />
+                  <span class="font-semibold text-[#1f2622] truncate">${escapeHtml(c.householdName)}</span>
+                  <span class="text-[#5c6560] tabular-nums shrink-0">${escapeHtml(c.number)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#efeae2] text-[10px] font-semibold text-[#47514c] shrink-0">${escapeHtml(c.label)}</span>
+                  ${c.state ? `<span class="ml-auto text-[10px] font-semibold text-[#6a736e] shrink-0">${escapeHtml(c.state)}</span>` : ''}
+                </label>
+              `;
+            }).join('')
+          : `<div class="text-xs text-[#6a736e] p-4 text-center">No matching cell numbers found.</div>`;
+
+        workspaceHtml = `
+          <div class="card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 class="font-display text-xl font-bold text-[#1f2622]">${escapeHtml(activeGroup.name)}</h3>
+                <p class="text-xs text-[#5c6560] mt-0.5">${info.selected.length} ${info.selected.length === 1 ? 'recipient' : 'recipients'} selected</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-copy-text-nums" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold" ${info.selected.length ? '' : 'disabled'}>Copy Numbers</button>
+                <a id="btn-open-group-sms" href="${info.smsLink ? escapeHtml(info.smsLink) : '#'}" class="btn-primary px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${info.selected.length ? '' : 'opacity-50 pointer-events-none'}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h4m-7 5l2.5-2.5H19a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12z"/></svg>
+                  <span>Open Group Text</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[#fdf6e7] border border-[#e7d2a8] px-3 py-2 text-[11px] sm:text-xs text-[#5c4314] leading-relaxed">
+              <strong>SMS tip:</strong> There's no BCC in text messaging — everyone in the group sees all phone numbers and replies. Large mixed iPhone/Android groups (~20+ people) can hit carrier limits; use <strong>Copy Numbers</strong> as a fallback if needed.
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-[#5c6560]">Selected Recipients</div>
+              <div class="flex flex-wrap gap-1.5">${selectedChips}</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-[#efeae2]">
+              <input id="input-text-group-extra" type="tel" placeholder="+ Add Number (e.g. 801-555-0199)" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-[#dfd7cb] text-xs sm:text-sm" />
+              <button id="btn-add-text-group-extra" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold">+ Add Number</button>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-[#efeae2]">
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="input-text-picker-search" type="search" value="${escapeHtml(textListSearch)}" placeholder="Search names, labels, or digits..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-[#dfd7cb] text-xs sm:text-sm bg-[#faf7f2]" />
+                <select id="select-text-picker-state" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7cb] text-xs sm:text-sm bg-[#faf7f2]">
+                  <option value="">All States</option>
+                  ${states.map(st => `<option value="${escapeHtml(st)}" ${textListStateFilter === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="max-h-80 overflow-y-auto space-y-1.5 pr-1">${pickerRows}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        ${renderListsTabSwitcherHtml()}
+        <div class="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
+          <aside class="card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-display text-base font-bold text-[#1f2622]">Text Groups</h2>
+              <button id="btn-new-text-group" type="button" class="btn-primary px-2.5 py-1.5 rounded-lg text-xs font-semibold">+ New</button>
+            </div>
+            <div class="space-y-2">
+              ${groupCardsHtml || `<div class="text-xs text-[#6a736e] py-4 text-center">No text groups yet.</div>`}
+            </div>
+          </aside>
+          <div>${workspaceHtml}</div>
+        </div>
+      `;
+
+      wireListsTabSwitcher(container);
+
+      const createGroup = () => {
+        const name = (window.prompt('Name for this text group (e.g. Siblings, Reunion Planning):') || '').trim();
+        if (!name) return;
+        const id = `tl-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        textLists.push({ id, name, memberNumbers: [], extraNumbers: [] });
+        textLists.sort((a, b) => a.name.localeCompare(b.name));
+        activeTextListId = id;
+        saveTextLists();
+        render();
+        showToast(`Created text group "${name}"`);
+      };
+      const newBtn = container.querySelector('#btn-new-text-group');
+      if (newBtn) newBtn.addEventListener('click', createGroup);
+      const emptyBtn = container.querySelector('#btn-empty-new-text-group');
+      if (emptyBtn) emptyBtn.addEventListener('click', createGroup);
+
+      container.querySelectorAll('[data-select-text-group]').forEach(card => {
+        card.addEventListener('click', e => {
+          if (e.target.closest('button')) return;
+          activeTextListId = card.getAttribute('data-select-text-group');
+          render();
+        });
+      });
+
+      container.querySelectorAll('[data-rename-text-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.getAttribute('data-rename-text-group');
+          const g = textLists.find(x => x.id === gid);
+          if (!g) return;
+          const next = (window.prompt('Rename text group:', g.name) || '').trim();
+          if (!next) return;
+          g.name = next;
+          textLists.sort((a, b) => a.name.localeCompare(b.name));
+          saveTextLists();
+          render();
+        });
+      });
+
+      container.querySelectorAll('[data-delete-text-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.getAttribute('data-delete-text-group');
+          const g = textLists.find(x => x.id === gid);
+          if (!g) return;
+          openConfirm(
+            'Delete Text Group?',
+            `Remove "${g.name}"? This does not delete any household phone numbers.`,
+            'Delete',
+            () => {
+              textLists = textLists.filter(x => x.id !== gid);
+              if (activeTextListId === gid) activeTextListId = textLists.length ? textLists[0].id : null;
+              saveTextLists();
+              render();
+              showToast(`Deleted "${g.name}"`);
+            }
+          );
+        });
+      });
+
+      if (!activeGroup) return;
+
+      const copyBtn = container.querySelector('#btn-copy-text-nums');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const info = getTextGroupDetails(activeGroup);
+          if (!info.copyList) return;
+          copyTextToClipboard(info.copyList, `Copied ${info.selected.length} ${info.selected.length === 1 ? 'number' : 'numbers'}`);
+        });
+      }
+
+      const extraInput = container.querySelector('#input-text-group-extra');
+      if (extraInput) {
+        extraInput.addEventListener('blur', () => {
+          const f = formatPhoneNumber(extraInput.value);
+          if (f !== extraInput.value) extraInput.value = f;
+        });
+        const addExtra = () => {
+          const formatted = formatPhoneNumber(extraInput.value);
+          if (!formatted || !normalizeSmsNumber(formatted)) {
+            showToast('Enter a valid phone number first.', 'error');
+            return;
+          }
+          const key = normalizeSmsNumber(formatted);
+          const already = [...(activeGroup.memberNumbers || []), ...(activeGroup.extraNumbers || [])].some(n => normalizeSmsNumber(n) === key);
+          if (!already) {
+            activeGroup.extraNumbers = [...(activeGroup.extraNumbers || []), formatted];
+            saveTextLists();
+          }
+          extraInput.value = '';
+          render();
+          showToast(already ? 'Number already in group.' : `Added ${formatted}`);
+        };
+        extraInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } });
+        const addExtraBtn = container.querySelector('#btn-add-text-group-extra');
+        if (addExtraBtn) addExtraBtn.addEventListener('click', addExtra);
+      }
+
+      container.querySelectorAll('[data-remove-text-num]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-remove-text-num');
+          activeGroup.memberNumbers = (activeGroup.memberNumbers || []).filter(n => normalizeSmsNumber(n) !== key);
+          activeGroup.extraNumbers = (activeGroup.extraNumbers || []).filter(n => normalizeSmsNumber(n) !== key);
+          saveTextLists();
+          render();
+        });
+      });
+
+      container.querySelectorAll('[data-toggle-text-num]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const num = cb.getAttribute('data-toggle-text-num');
+          const key = normalizeSmsNumber(num);
+          if (cb.checked) {
+            if (!(activeGroup.memberNumbers || []).some(n => normalizeSmsNumber(n) === key)) {
+              activeGroup.memberNumbers = [...(activeGroup.memberNumbers || []), num];
+            }
+          } else {
+            activeGroup.memberNumbers = (activeGroup.memberNumbers || []).filter(n => normalizeSmsNumber(n) !== key);
+            activeGroup.extraNumbers = (activeGroup.extraNumbers || []).filter(n => normalizeSmsNumber(n) !== key);
+          }
+          saveTextLists();
+          render();
+        });
+      });
+
+      const searchEl = container.querySelector('#input-text-picker-search');
+      if (searchEl) {
+        searchEl.addEventListener('input', () => {
+          textListSearch = searchEl.value;
+          const pos = searchEl.selectionStart;
+          render();
+          const refocused = container.querySelector('#input-text-picker-search');
+          if (refocused) { refocused.focus(); try { refocused.setSelectionRange(pos, pos); } catch (e) {} }
+        });
+      }
+      const stateEl = container.querySelector('#select-text-picker-state');
+      if (stateEl) {
+        stateEl.addEventListener('change', () => {
+          textListStateFilter = stateEl.value;
+          render();
+        });
+      }
+    }
+
     function renderEmailListsView(container) {
       if (activeEmailListId && !emailLists.some(l => l.id === activeEmailListId)) {
         activeEmailListId = emailLists.length ? emailLists[0].id : null;
@@ -3603,6 +4098,7 @@
       }
 
       container.innerHTML = `
+        ${renderListsTabSwitcherHtml()}
         <div class="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-4 items-start">
           <div class="card p-3.5 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -3616,6 +4112,7 @@
           <div>${workspaceHtml}</div>
         </div>
       `;
+      wireListsTabSwitcher(container);
 
       // Wire Email Lists interactions
       const newBtn = container.querySelector('#btn-new-email-list');
@@ -4332,7 +4829,8 @@
         version: 1,
         exportedAt: new Date().toISOString(),
         households,
-        emailLists
+        emailLists,
+        textLists
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const dateStr = new Date().toISOString().slice(0, 10);
@@ -4457,6 +4955,13 @@
               }));
             activeEmailListId = emailLists.length ? emailLists[0].id : null;
             saveEmailLists();
+          }
+          if (!Array.isArray(parsed) && Array.isArray(parsed.textLists)) {
+            textLists = parsed.textLists
+              .filter(l => l && l.id && l.name)
+              .map(normalizeTextList);
+            activeTextListId = textLists.length ? textLists[0].id : null;
+            saveTextLists();
           }
           saveState();
           render();
@@ -4903,6 +5408,7 @@
       clearConnectTimer();
       if (fbUnsubHouseholds) { fbUnsubHouseholds(); fbUnsubHouseholds = null; }
       if (fbUnsubEmailLists) { fbUnsubEmailLists(); fbUnsubEmailLists = null; }
+      if (fbUnsubTextLists) { fbUnsubTextLists(); fbUnsubTextLists = null; }
       fbCloudActive = false;
       setAdminUiVisible(false);
     }
@@ -5000,6 +5506,49 @@
       updateSyncPill('saving', 'Saving...');
       if (fbListSaveTimer) clearTimeout(fbListSaveTimer);
       fbListSaveTimer = setTimeout(() => { syncEmailListsToCloud(); }, 180);
+    }
+
+    function scheduleCloudSyncTextLists() {
+      if (!fbCloudActive || !fbDb || fbTextListsRuleMissing) return;
+      if (fbTextListSaveTimer) clearTimeout(fbTextListSaveTimer);
+      fbTextListSaveTimer = setTimeout(() => { syncTextListsToCloud(); }, 180);
+    }
+
+    async function syncTextListsToCloud(forceAll = false) {
+      if (!fbCloudActive || !fbDb || fbTextListsRuleMissing) return;
+      try {
+        fbLocalWriteInFlight = true;
+        const currentIds = new Set();
+        const ops = [];
+        for (const l of textLists) {
+          const clean = normalizeTextList(l);
+          const json = JSON.stringify(clean);
+          currentIds.add(clean.id);
+          if (forceAll || fbLastCloudTextLists.get(clean.id) !== json) {
+            ops.push({ type: 'set', ref: fbDb.collection('textLists').doc(clean.id), data: clean });
+            fbLastCloudTextLists.set(clean.id, json);
+          }
+        }
+        for (const oldId of Array.from(fbLastCloudTextLists.keys())) {
+          if (!currentIds.has(oldId)) {
+            ops.push({ type: 'delete', ref: fbDb.collection('textLists').doc(oldId) });
+            fbLastCloudTextLists.delete(oldId);
+          }
+        }
+        if (ops.length > 0) {
+          await commitOpsInBatches(ops);
+        }
+      } catch (err) {
+        const code = err && err.code ? err.code : '';
+        if (code === 'permission-denied') {
+          fbTextListsRuleMissing = true;
+          console.warn('Firestore /textLists rule missing — falling back to localStorage.');
+        } else {
+          console.error('Firestore text list sync error:', err);
+        }
+      } finally {
+        fbLocalWriteInFlight = false;
+      }
     }
 
     async function syncEmailListsToCloud(forceAll = false) {
@@ -5125,6 +5674,43 @@
         },
         err => {
           console.error('EmailLists listener error:', err);
+        }
+      );
+
+      fbUnsubTextLists = fbDb.collection('textLists').onSnapshot(
+        snapshot => {
+          if (fbLocalWriteInFlight) return;
+          fbTextListsRuleMissing = false;
+          const nextLists = [];
+          const nextMap = new Map();
+          snapshot.forEach(doc => {
+            const data = doc.data() || {};
+            const id = String(doc.id);
+            const name = String(data.name || '').trim();
+            if (!name) return;
+            const clean = normalizeTextList({ id, name, memberNumbers: data.memberNumbers, extraNumbers: data.extraNumbers });
+            nextLists.push(clean);
+            nextMap.set(id, JSON.stringify(clean));
+          });
+          nextLists.sort((a, b) => a.name.localeCompare(b.name));
+          textLists = nextLists;
+          fbLastCloudTextLists = nextMap;
+          if (textLists.length > 0 && !textLists.some(l => l.id === activeTextListId)) {
+            activeTextListId = textLists[0].id;
+          } else if (textLists.length === 0) {
+            activeTextListId = null;
+          }
+          try { localStorage.setItem(TEXT_LISTS_KEY, JSON.stringify(textLists)); } catch (e) {}
+          if (currentView === 'emails' && activeListsTab === 'texts') render();
+        },
+        err => {
+          const code = err && err.code ? err.code : '';
+          if (code === 'permission-denied') {
+            fbTextListsRuleMissing = true;
+            console.warn('Firestore /textLists permission-denied — using localStorage until rule is added.');
+          } else {
+            console.error('TextLists listener error:', err);
+          }
         }
       );
     }
@@ -6848,6 +7434,7 @@
     // ---------- Init ----------
     loadState();
     loadEmailLists();
+    loadTextLists();
     wireEvents();
     wireFirebaseUI();
     wireV2Events();
